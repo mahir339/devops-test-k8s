@@ -1,0 +1,33 @@
+# *.localtest.me is public DNS that always resolves to 127.0.0.1,
+# so no /etc/hosts edits are needed. Port 80 on localhost is the kind
+# control-plane node, where ingress-nginx listens (see k8s/k1-cluster).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: devops-store
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/part-of: devops-store
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: store.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: store-frontend
+                port:
+                  name: http
+    - host: api.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  name: http

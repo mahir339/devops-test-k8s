@@ -1,0 +1,21 @@
+# Non-secret gateway settings, injected as environment variables (envFrom).
+# .NET maps "__" in an env var name to ":" in configuration,
+# so Jwt__Issuer becomes Jwt:Issuer in appsettings.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: devops-store
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Jwt__Issuer: "devops-store-identity"
+  Jwt__Audience: "devops-store-api"
+  # Browsers load the frontends from these origins and call the gateway cross-origin.
+  Cors__AllowedOrigins__0: "http://store.localtest.me"
+  Cors__AllowedOrigins__1: "http://admin.localtest.me"
+  # Backend Services that K-4 adds. Until then those routes answer 502.
+  ReverseProxy__Clusters__identity__Destinations__primary__Address: "http://identity-api/"
+  ReverseProxy__Clusters__catalog__Destinations__primary__Address: "http://catalog-api/"

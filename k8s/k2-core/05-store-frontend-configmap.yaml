@@ -1,0 +1,47 @@
+# The devops-client image ships nginx's default config, so "/" shows the nginx welcome page,
+# and it has no config.json. Both are supplied here and mounted as files, so the
+# image itself stays unchanged.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: store-frontend-config
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: store-frontend
+    app.kubernetes.io/part-of: devops-store
+data:
+  # Runtime config the Angular app fetches before it renders.
+  config.json: |
+    {"apiBaseUrl":"http://api.localtest.me","environment":"development"}
+  # Replaces /etc/nginx/conf.d/default.conf in the container.
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+        root /usr/share/nginx/html/devops-client/browser;
+        index index.html;
+
+        # Probe endpoint: answers only while nginx is serving.
+        location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location = /config.json {
+            add_header Cache-Control "no-store, no-cache, must-revalidate" always;
+            expires -1;
+            try_files $uri =404;
+        }
+
+        # Angular routes (e.g. /products/1) fall back to index.html.
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+
+        location ~* \.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?)$ {
+            expires 7d;
+            add_header Cache-Control "public";
+            try_files $uri =404;
+        }
+    }

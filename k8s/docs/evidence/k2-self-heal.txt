@@ -1,0 +1,27 @@
+
+### 09:50:10 Pods before:
+NAME                       READY   STATUS    RESTARTS   AGE   IP           NODE                   NOMINATED NODE   READINESS GATES
+gateway-6884657466-jpr74   1/1     Running   0          28s   10.244.1.8   devops-store-worker    <none>           <none>
+gateway-6884657466-n5ltb   1/1     Running   0          31s   10.244.2.7   devops-store-worker2   <none>           <none>
+
+### 09:50:10 Deleting pod gateway-6884657466-jpr74
+pod "gateway-6884657466-jpr74" deleted from devops-store namespace
+
+### 09:50:12 2s later: the ReplicaSet has already created a replacement
+NAME                       READY   STATUS    RESTARTS   AGE   IP           NODE                   NOMINATED NODE   READINESS GATES
+gateway-6884657466-54h5s   0/1     Running   0          2s    10.244.1.9   devops-store-worker    <none>           <none>
+gateway-6884657466-n5ltb   1/1     Running   0          33s   10.244.2.7   devops-store-worker2   <none>           <none>
+
+### 09:50:24 After: 2/2 Ready again, one pod has a new name
+NAME                       READY   STATUS    RESTARTS   AGE   IP           NODE                   NOMINATED NODE   READINESS GATES
+gateway-6884657466-54h5s   1/1     Running   0          14s   10.244.1.9   devops-store-worker    <none>           <none>
+gateway-6884657466-n5ltb   1/1     Running   0          45s   10.244.2.7   devops-store-worker2   <none>           <none>
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+gateway   2/2     2            2           3m12s
+Traffic during delete: 39 OK, 1 failed
+
+### 09:50:24 Events:
+39s         Normal    Killing             pod/gateway-77c4c4f9cf-zjdc8           Stopping container gateway
+14s         Normal    Killing             pod/gateway-6884657466-jpr74           Stopping container gateway
+14s         Normal    SuccessfulCreate    replicaset/gateway-6884657466          Created pod: gateway-6884657466-54h5s
+14s         Normal    Scheduled           pod/gateway-6884657466-54h5s           Successfully assigned devops-store/gateway-6884657466-54h5s to devops-store-worker
