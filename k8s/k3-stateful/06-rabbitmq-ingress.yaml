@@ -1,0 +1,23 @@
+# Management UI in the browser: http://rabbitmq.localtest.me
+# (localtest.me always resolves to 127.0.0.1; ingress-nginx is on port 80 from K-1)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rabbitmq-management
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/part-of: devops-store
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: rabbitmq.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: rabbitmq
+                port:
+                  name: management

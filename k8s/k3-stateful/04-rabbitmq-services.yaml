@@ -1,0 +1,40 @@
+# Headless Service: required by the StatefulSet. Gives the pod a stable DNS name:
+# rabbitmq-0.rabbitmq-headless.devops-store.svc.cluster.local
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-headless
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/part-of: devops-store
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: amqp
+---
+# Client Service: same name as in docker-compose.yml, so the apps' existing
+# connection string works unchanged: amqp://USER:PASS@rabbitmq:5672/%2F
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/part-of: devops-store
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: rabbitmq
+  ports:
+    - name: amqp          # messaging (apps)
+      port: 5672
+      targetPort: amqp
+    - name: management    # web UI + HTTP API
+      port: 15672
+      targetPort: management

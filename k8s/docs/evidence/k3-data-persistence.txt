@@ -1,0 +1,86 @@
+K-3 data persistence demo (namespace devops-store)
+
+### 11:18:01 POSTGRESQL 1/5: StatefulSet, pod and PVC before
+NAME       READY   AGE
+postgres   1/1     12m
+NAME         READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+postgres-0   1/1     Running   0          12m   10.244.2.11   devops-store-worker2   <none>           <none>
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-ae82bbc8-89e3-4f27-92df-39d8f56aa285   2Gi        RWO            standard       <unset>                 12m
+pod=postgres-0 uid=4649cd43-2bcb-4ee7-bdde-90b981782246 node=devops-store-worker2 pvc=data-postgres-0 pv=pvc-ae82bbc8-89e3-4f27-92df-39d8f56aa285
+
+### 11:18:01 POSTGRESQL 2/5: write a marker row into catalog_db
+CREATE TABLE
+INSERT 0 1
+ id |                       note                       |          created_at           
+----+--------------------------------------------------+-------------------------------
+  1 | written before pod delete at 2026-12-17 11:18:01 | 2026-12-17 11:18:01.837778+00
+(1 row)
+
+
+### 11:18:01 POSTGRESQL 3/5: delete pod postgres-0
+pod "postgres-0" deleted from devops-store namespace
+
+### 11:18:10 POSTGRESQL 4/5: pod is back - same name, NEW uid, SAME PVC and PV
+NAME         READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+postgres-0   1/1     Running   0          7s    10.244.2.13   devops-store-worker2   <none>           <none>
+before: pod=postgres-0 uid=4649cd43-2bcb-4ee7-bdde-90b981782246 node=devops-store-worker2 pvc=data-postgres-0 pv=pvc-ae82bbc8-89e3-4f27-92df-39d8f56aa285
+after:  pod=postgres-0 uid=605f9622-b707-4b34-b41c-fde4d561d85e node=devops-store-worker2 pvc=data-postgres-0 pv=pvc-ae82bbc8-89e3-4f27-92df-39d8f56aa285
+
+### 11:18:10 POSTGRESQL 5/5: read the marker row back + the 6 app databases
+ id |                       note                       |          created_at           
+----+--------------------------------------------------+-------------------------------
+  1 | written before pod delete at 2026-12-17 11:18:01 | 2026-12-17 11:18:01.837778+00
+(1 row)
+
+catalog_db
+customers_db
+identity_db
+inventory_db
+notifications_db
+ordering_db
+RESULT: PostgreSQL row survived the pod delete ✔
+
+### 11:18:11 RABBITMQ 1/5: StatefulSet, pod and PVC before
+NAME       READY   AGE
+rabbitmq   1/1     5m35s
+NAME         READY   STATUS    RESTARTS   AGE     IP            NODE                  NOMINATED NODE   READINESS GATES
+rabbitmq-0   1/1     Running   0          5m35s   10.244.1.13   devops-store-worker   <none>           <none>
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-rabbitmq-0   Bound    pvc-4bfd5207-3425-4f21-ac51-c972c3d96447   1Gi        RWO            standard       <unset>                 5m35s
+pod=rabbitmq-0 uid=37aff48c-ddeb-4ff0-a10a-4179b96d52d0 node=devops-store-worker pvc=data-rabbitmq-0 pv=pvc-4bfd5207-3425-4f21-ac51-c972c3d96447
+'rabbit@rabbitmq-0'
+
+### 11:18:16 RABBITMQ 2/5: declare DURABLE queue k3-proof and publish 1 PERSISTENT message (delivery_mode=2)
+{"routed":true}
+name	durable	messages
+k3-proof	true	1
+
+### 11:18:21 RABBITMQ 3/5: delete pod rabbitmq-0
+pod "rabbitmq-0" deleted from devops-store namespace
+
+### 11:18:39 RABBITMQ 4/5: pod is back - same name and node name, NEW uid, SAME PVC and PV
+NAME         READY   STATUS    RESTARTS   AGE   IP            NODE                  NOMINATED NODE   READINESS GATES
+rabbitmq-0   1/1     Running   0          16s   10.244.1.14   devops-store-worker   <none>           <none>
+before: pod=rabbitmq-0 uid=37aff48c-ddeb-4ff0-a10a-4179b96d52d0 node=devops-store-worker pvc=data-rabbitmq-0 pv=pvc-4bfd5207-3425-4f21-ac51-c972c3d96447
+after:  pod=rabbitmq-0 uid=dab273e2-53f3-4339-b4d8-33200e3916d7 node=devops-store-worker pvc=data-rabbitmq-0 pv=pvc-4bfd5207-3425-4f21-ac51-c972c3d96447
+'rabbit@rabbitmq-0'
+
+### 11:18:44 RABBITMQ 5/5: queue and message still there (peek with requeue, message stays)
+name	durable	messages
+k3-proof	true	1
+"payload":"written before pod delete at 2026-12-17 11:18:01"
+RESULT: RabbitMQ message survived the pod delete ✔
+
+### 11:18:48 DONE: data survived a pod delete for both StatefulSets
+NAME                        READY   AGE
+statefulset.apps/postgres   1/1     13m
+statefulset.apps/rabbitmq   1/1     6m12s
+
+NAME             READY   STATUS    RESTARTS   AGE
+pod/postgres-0   1/1     Running   0          45s
+pod/rabbitmq-0   1/1     Running   0          25s
+
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-ae82bbc8-89e3-4f27-92df-39d8f56aa285   2Gi        RWO            standard       <unset>                 13m
+persistentvolumeclaim/data-rabbitmq-0   Bound    pvc-4bfd5207-3425-4f21-ac51-c972c3d96447   1Gi        RWO            standard       <unset>                 6m12s
