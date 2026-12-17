@@ -1,0 +1,17 @@
+# Name "catalog-api" is what the gateway ConfigMap (K-2) routes /api/products to.
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-api
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: catalog
+    app.kubernetes.io/part-of: devops-store
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: catalog
+  ports:
+    - name: http
+      port: 80
+      targetPort: http   # 10001

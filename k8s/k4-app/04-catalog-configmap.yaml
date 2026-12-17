@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-config
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: catalog
+    app.kubernetes.io/part-of: devops-store
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Jwt__Issuer: "devops-store-identity"
+  Jwt__Audience: "devops-store-api"
+  Database__MigrateOnStartup: "false"
+  Database__FailOnPendingMigrations: "true"
+  # Redis is not part of Variant M. With the cache off, catalog reads straight from
+  # PostgreSQL and does not register the Redis health check (supported by the app).
+  Cache__Enabled: "false"

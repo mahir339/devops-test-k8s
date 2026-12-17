@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: identity
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: devops-store
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: identity
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: identity
+        app.kubernetes.io/component: api
+        app.kubernetes.io/part-of: devops-store
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      # Same image with "--migrate": applies EF Core migrations to identity_db and exits.
+      # The app container only starts after this succeeds (it refuses to run with
+      # pending migrations). Re-running is a no-op when the schema is current.
+      initContainers:
+        - name: migrate
+          image: ghcr.io/mahir339/identity-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+          imagePullPolicy: IfNotPresent
+          args: ["--migrate"]
+          envFrom:
+            - configMapRef:
+                name: identity-config
+            - secretRef:
+                name: identity-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: identity
+          image: ghcr.io/mahir339/identity-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 10007   # ASPNETCORE_HTTP_PORTS in the image
+          envFrom:
+            - configMapRef:
+                name: identity-config
+            - secretRef:
+                name: identity-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          # /health/ready includes the PostgreSQL check: no DB -> no traffic.
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

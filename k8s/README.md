@@ -8,7 +8,7 @@ All manifests are plain YAML written by hand (no Helm).
 | K-1 Cluster, ingress-nginx, metrics-server | [`k1-cluster/`](k1-cluster) | Done |
 | K-2 Core objects (gateway + store frontend) | [`k2-core/`](k2-core) | Done |
 | K-3 StatefulSets: PostgreSQL + RabbitMQ | [`k3-stateful/`](k3-stateful) | Done |
-| K-4 Gateway, Catalog, Identity + FE | — | To do |
+| K-4 Gateway, Catalog, Identity + FE | [`k4-app/`](k4-app) | Done |
 | K-5 HPA, rolling update, rollback, PDB | — | To do |
 | K-6 Migration Job + backup CronJob | — | To do |
 | K-7 Troubleshooting drill | — | To do |
@@ -67,7 +67,7 @@ How a request flows:
 2. Port 80 on the host is mapped by kind (`extraPortMappings`) into the control-plane node, where the ingress-nginx controller listens with `hostPort: 80`.
 3. The Ingress picks the Service by the `Host` header, and the Service load-balances to Ready pods only.
 4. The store app loads `config.json` (from a ConfigMap) and then calls the gateway at `http://api.localtest.me`. The gateway's CORS list allows `http://store.localtest.me`.
-5. The gateway will route `/api/auth`, `/api/products` and so on to the `identity-api` and `catalog-api` Services. Those arrive in K-4, so for now those routes answer `502`.
+5. The gateway routes `/api/auth`, `/api/users` and `/api/products` to the `identity-api` and `catalog-api` Services, which are deployed in K-4 (see the K-4 section for the full picture).
 
 ## K-1: cluster
 
@@ -175,7 +175,7 @@ flowchart LR
         secMq[/"Secret rabbitmq-secrets"/]
         cmInit[/"ConfigMap postgres-init<br/>creates 6 databases"/]
 
-        apps["K-4: identity, catalog, ...<br/>(not deployed yet)"]
+        apps["K-4: identity, catalog<br/>(see the K-4 section)"]
     end
 
     apps -.-> svcPg --> pg0
@@ -219,3 +219,84 @@ flowchart LR
 |---|---|---|---|
 | PostgreSQL | uid `4649cd43…`, PV `pvc-ae82bbc8…` | uid `605f9622…`, **same PV**, Ready in 9s | Row in `catalog_db.k3_proof` still there ✔ |
 | RabbitMQ | uid `37aff48c…`, PV `pvc-4bfd5207…` | uid `dab273e2…`, **same PV**, Ready in 18s, node still `rabbit@rabbitmq-0` | Queue `k3-proof`: durable, `messages = 1`, same payload ✔ |
+
+## K-4: the Test Store app (Gateway, Catalog, Identity + FE)
+
+Task: deploy the real app on kind. **Done When:** reachable via Ingress hostnames (`*.localtest.me`).
+
+```bash
+cd k8s/k4-app
+./apply.sh    # Secrets from .env, Identity + Catalog (migrate in initContainers), waits for rollouts
+./verify.sh   # pods, Services, Ingress, health, products, login, JWT on both services, CORS, DB rows
+```
+
+Requires K-2 (Gateway, FE, Ingress) and K-3 (PostgreSQL) to be applied first.
+
+### What K-4 adds
+
+| Object | Name | Details |
+|---|---|---|
+| Secret | `identity-secrets` | `ConnectionStrings__IdentityDb`, `Jwt__SigningKey`, 2 seed-user passwords (built from `.env`) |
+| Secret | `catalog-secrets` | `ConnectionStrings__CatalogDb`, `Jwt__SigningKey` |
+| Secret | `gateway-secrets` (from K-2) | re-created with the **same** `Jwt__SigningKey` from `.env`; the gateway is restarted only if the key changed |
+| ConfigMap | `identity-config`, `catalog-config` | JWT issuer/audience, migrations off at startup, `Cache__Enabled=false` (catalog) |
+| Deployment | `identity` | 2 replicas, port 10007, initContainer `migrate` (`--migrate`), probes, requests/limits, uid 10001 |
+| Deployment | `catalog` | 2 replicas, port 10001, initContainer `migrate`, probes, requests/limits, uid 10001 |
+| Service | `identity-api`, `catalog-api` | ClusterIP `:80` — exactly the names the K-2 gateway ConfigMap already routes to |
+
+The Gateway, the FE (`store-frontend`) and the Ingress (`store.localtest.me`, `api.localtest.me`) come from K-2, and PostgreSQL from K-3. K-4 completes the chain behind the gateway, so no Ingress change is needed.
+
+### Architecture (whole app after K-4)
+
+```mermaid
+flowchart LR
+    user([Browser / curl]) -->|"store.localtest.me<br/>api.localtest.me"| ing["ingress-nginx<br/>(control-plane, :80)"]
+
+    subgraph ns["namespace: devops-store"]
+        ingress{{"Ingress devops-store"}}
+        fe["Deployment store-frontend (FE)<br/>2 pods, nginx :8080"]
+        gw["Deployment gateway<br/>2 pods, YARP :10001<br/>validates JWT, routes"]
+        idsvc["Service identity-api :80"]
+        catsvc["Service catalog-api :80"]
+        id["Deployment identity<br/>2 pods :10007<br/>initContainer: --migrate"]
+        cat["Deployment catalog<br/>2 pods :10001<br/>initContainer: --migrate"]
+        pg[("StatefulSet postgres (K-3)<br/>identity_db, catalog_db<br/>PVC data-postgres-0")]
+        sec[/"Secrets identity-, catalog-, gateway-secrets<br/>one shared Jwt__SigningKey (from .env)"/]
+    end
+
+    ing --> ingress
+    ingress -->|store.localtest.me| fe
+    ingress -->|api.localtest.me| gw
+    gw -->|"/api/auth, /api/users"| idsvc --> id
+    gw -->|"/api/products"| catsvc --> cat
+    id -->|"Service postgres:5432"| pg
+    cat -->|"Service postgres:5432"| pg
+    sec -. envFrom .-> gw & id & cat
+    fe -. "browser calls http://api.localtest.me" .-> ingress
+```
+
+### Design decisions
+
+- **One JWT signing key.** Identity signs the tokens, and both the gateway and catalog validate them, so all three Secrets carry the same `JWT_SIGNING_KEY` from `.env`. The K-2 gateway Secret previously had a random key, so `create-secrets.sh` replaces it and restarts the gateway once.
+- **Migrations in an initContainer.** The image refuses to start with pending migrations (`FailOnPendingMigrations=true`). The same image with `--migrate` runs first and exits, and the app container starts only after it succeeds. Re-running is a no-op ("schema is up to date"). K-6 moves this into a separate migration **Job**.
+- **No Redis.** Redis is not part of Variant M. `Cache__Enabled=false` makes catalog read straight from PostgreSQL, using a switch the app itself supports.
+- **Readiness = `/health/ready`.** It includes the PostgreSQL check, so a pod without a database gets no traffic. Liveness and startup use `/health/live`.
+- **Seed users.** The emails and roles come from the image's `appsettings.json`, and only the passwords come from the Secret (`Identity__SeedUsers__N__Password`).
+- **Scope.** K-4 is Gateway, Catalog and Identity plus the FE. FE pages that need customers, orders or inventory call services outside this task, so the gateway has no backend for them yet. The product list and login work end to end.
+
+### Done When: evidence
+
+[`docs/evidence/k4-verify.txt`](docs/evidence/k4-verify.txt): **13 passed, 0 failed.**
+
+| Check (all through the Ingress) | Result |
+|---|---|
+| `http://store.localtest.me/` and `/config.json` (FE) | 200, `apiBaseUrl` = `http://api.localtest.me` |
+| `http://api.localtest.me/health/ready` (gateway) | 200 |
+| `/status/identity/health/ready`, `/status/catalog/health/ready` | 200 (gateway → service → PostgreSQL) |
+| `GET /api/products` (anonymous) | 200, 6 products |
+| `/api/auth/me` and `POST /api/products` without a token | 401 |
+| `POST /api/auth/login` (admin seed user) | token issued; `/api/auth/me` → `admin@example.com`, roles admin + staff |
+| `GET /api/users` with the token (identity validates the JWT) | 200 |
+| `POST` + `DELETE /api/products` with the token (catalog validates the JWT) | created id 100, then deleted (204) |
+| PostgreSQL | `identity_db`: migration `InitialCreate`, 2 users; `catalog_db`: migration `InitialCreate`, 6 products |
+| CORS preflight from `http://store.localtest.me` | allowed |

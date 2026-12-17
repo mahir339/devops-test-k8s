@@ -1,0 +1,17 @@
+# Name "identity-api" is what the gateway ConfigMap (K-2) routes /api/auth and /api/users to.
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-api
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: identity
+    app.kubernetes.io/part-of: devops-store
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: identity
+  ports:
+    - name: http
+      port: 80
+      targetPort: http   # 10007

@@ -1,0 +1,17 @@
+# Non-secret identity-service settings (env vars via envFrom). Seed user emails/roles
+# come from the image's appsettings.json; only their passwords are in the Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: identity-config
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: identity
+    app.kubernetes.io/part-of: devops-store
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Jwt__Issuer: "devops-store-identity"
+  Jwt__Audience: "devops-store-api"
+  # Migrations run in the initContainer ("--migrate"), never inside the serving process.
+  Database__MigrateOnStartup: "false"
+  Database__FailOnPendingMigrations: "true"

@@ -1,0 +1,69 @@
+### Deployments / pods / services / ingress
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                              SELECTOR
+deployment.apps/catalog          2/2     2            2           4m39s   catalog      ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93     app.kubernetes.io/name=catalog
+deployment.apps/gateway          2/2     2            2           5h37m   gateway      ghcr.io/mahir339/gateway-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93     app.kubernetes.io/name=gateway
+deployment.apps/identity         2/2     2            2           4m39s   identity     ghcr.io/mahir339/identity-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93    app.kubernetes.io/name=identity
+deployment.apps/store-frontend   2/2     2            2           5h37m   nginx        ghcr.io/mahir339/devops-client:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93   app.kubernetes.io/name=store-frontend
+
+NAME                        READY   AGE     CONTAINERS   IMAGES
+statefulset.apps/postgres   1/1     4h18m   postgres     postgres:17-alpine
+statefulset.apps/rabbitmq   1/1     4h12m   rabbitmq     rabbitmq:4-management-alpine
+NAME                              READY   STATUS    RESTARTS        AGE    IP            NODE                   NOMINATED NODE   READINESS GATES
+catalog-7cd4d7c675-222xr          1/1     Running   0               80s    10.244.2.9    devops-store-worker2   <none>           <none>
+catalog-7cd4d7c675-92xfd          1/1     Running   0               67s    10.244.1.11   devops-store-worker    <none>           <none>
+gateway-85bcb8c668-z6jsc          1/1     Running   0               80s    10.244.2.10   devops-store-worker2   <none>           <none>
+gateway-85bcb8c668-zmh24          1/1     Running   0               75s    10.244.1.10   devops-store-worker    <none>           <none>
+identity-6fd9c8c77c-fv2fs         1/1     Running   0               80s    10.244.2.8    devops-store-worker2   <none>           <none>
+identity-6fd9c8c77c-r6hs8         1/1     Running   0               65s    10.244.1.12   devops-store-worker    <none>           <none>
+postgres-0                        1/1     Running   3 (3m15s ago)   158m   10.244.2.2    devops-store-worker2   <none>           <none>
+rabbitmq-0                        1/1     Running   3 (3m15s ago)   158m   10.244.1.4    devops-store-worker    <none>           <none>
+store-frontend-8497ccd95c-5scdw   1/1     Running   0               77s    10.244.2.11   devops-store-worker2   <none>           <none>
+store-frontend-8497ccd95c-mbf9t   1/1     Running   0               80s    10.244.1.9    devops-store-worker    <none>           <none>
+NAME                TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)              AGE
+catalog-api         ClusterIP   10.96.164.203   <none>        80/TCP               4m39s
+gateway             ClusterIP   10.96.39.37     <none>        80/TCP               5h37m
+identity-api        ClusterIP   10.96.110.159   <none>        80/TCP               4m39s
+postgres            ClusterIP   10.96.242.160   <none>        5432/TCP             4h18m
+postgres-headless   ClusterIP   None            <none>        5432/TCP             4h18m
+rabbitmq            ClusterIP   10.96.122.250   <none>        5672/TCP,15672/TCP   4h12m
+rabbitmq-headless   ClusterIP   None            <none>        5672/TCP             4h12m
+store-frontend      ClusterIP   10.96.49.226    <none>        80/TCP               5h37m
+NAME                  CLASS   HOSTS                                 ADDRESS     PORTS   AGE
+devops-store          nginx   store.localtest.me,api.localtest.me   localhost   80      5h37m
+rabbitmq-management   nginx   rabbitmq.localtest.me                 localhost   80      4h12m
+
+### Migrations (initContainer logs)
+-- identity-6fd9c8c77c-fv2fs (migrate):
+IdentityDbContext: database schema is up to date
+-- catalog-7cd4d7c675-222xr (migrate):
+CatalogDbContext: database schema is up to date
+
+### Through the Ingress
+  PASS  http://store.localtest.me/ (FE) -> HTTP 200
+  PASS  http://store.localtest.me/config.json (FE runtime config) -> HTTP 200
+  FE config.json: {"apiBaseUrl":"http://api.localtest.me","environment":"development"}
+  PASS  http://api.localtest.me/health/ready (gateway) -> HTTP 200
+  PASS  http://api.localtest.me/status/identity/health/ready -> HTTP 200
+  PASS  http://api.localtest.me/status/catalog/health/ready -> HTTP 200
+  PASS  GET  /api/products (anonymous read via gateway->catalog) -> HTTP 200
+  products returned: 6
+  PASS  GET  /api/auth/me without token -> HTTP 401
+  PASS  POST /api/products without token (admin only) -> HTTP 401
+
+### Login (identity issues JWT, gateway + catalog validate it)
+  PASS  POST /api/auth/login admin@example.com -> token issued (391 chars)
+  /api/auth/me -> {'email': 'admin@example.com', 'displayName': 'Store Admin', 'roles': ['admin', 'staff']}
+  PASS  GET  /api/users with admin token (identity validates JWT) -> HTTP 200
+  PASS  POST /api/products with admin token (catalog validates JWT) -> created id 100
+  PASS  DELETE /api/products/100 with admin token (clean-up) -> HTTP 204
+
+### Data in PostgreSQL (K-3) written by the K-4 services
+identity_db migrations: 20261110111444_InitialCreate
+identity_db users: admin@example.com, staff@example.com
+catalog_db migrations: 20261110105649_InitialCreate
+catalog_db products: 6
+
+### CORS preflight (FE in the browser -> API)
+  PASS  http://store.localtest.me allowed (Access-Control-Allow-Origin: http://store.localtest.me)
+
+RESULT: 13 passed, 0 failed
