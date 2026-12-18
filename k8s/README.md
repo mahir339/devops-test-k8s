@@ -343,7 +343,7 @@ flowchart LR
 
 ### Design decisions
 
-- **Which services autoscale.** Gateway and catalog handle every product request (the gateway proxies, catalog queries PostgreSQL), so they get HPAs. Identity is only hit on login, and the gateway rate-limits login, so CPU load can't build up there. It gets a PDB and the rolling strategy, but no HPA.
+- **Which services autoscale.** Gateway and catalog handle every product request (the gateway proxies, catalog queries PostgreSQL), so they get HPAs. Identity mostly serves logins, which the gateway rate-limits, so CPU load doesn't build up there the same way. It gets a PDB and the rolling strategy, but no HPA.
 - **minReplicas 2.** Keeps one pod per worker node, and lets the PDB always allow one disruption. `replicas: 2` stays in the Deployment files on purpose: it equals `minReplicas`, so re-applying a file never drops below what the HPA allows (the HPA restores its own count within 15s).
 - **maxUnavailable 0 + readiness.** During a rollout a new pod must be Ready (DB check included) for 5s before an old one is removed. A broken release therefore never takes capacity away; it just stalls (demonstrated with a non-existent image tag).
 - **preStop sleep.** This fixes the one failed request seen in the K-2 self-heal demo. The pod keeps serving for 5s while ingress-nginx and kube-proxy remove its endpoint.
