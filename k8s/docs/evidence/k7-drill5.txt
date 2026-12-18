@@ -1,0 +1,7 @@
+# Drill 5 evidence 2026-12-18 09:34:14 UTC
+TargetPort:               http/TCP
+Endpoints:                10.244.2.22:10001,10.244.1.8:10001
+[{"containerPort":10001,"name":"http","protocol":"TCP"}]
+-- ingress-nginx log lines during the outage (old controller pod is gone; from user's session):
+connect() failed (111: Connection refused) while connecting to upstream ... upstream: "http://10.244.1.8:8080/api/products/"
+api health 200

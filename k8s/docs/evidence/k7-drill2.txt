@@ -1,0 +1,8 @@
+# Drill 2 evidence (after fix) 2026-12-18 08:40:49 UTC
+Selector:                 app.kubernetes.io/name=catalog
+Endpoints:                10.244.2.39:10001,10.244.1.26:10001
+NAME                ADDRESSTYPE   PORTS   ENDPOINTS                 AGE
+catalog-api-qchqb   IPv4          10001   10.244.2.39,10.244.1.26   17h
+NAME                      READY   STATUS    RESTARTS   AGE   LABELS
+catalog-57596c94b-r8ml2   1/1     Running   0          73m   app.kubernetes.io/component=api,app.kubernetes.io/name=catalog,app.kubernetes.io/part-of=devops-store,pod-template-hash=57596c94b
+catalog-57596c94b-rgcwj   1/1     Running   0          73m   app.kubernetes.io/component=api,app.kubernetes.io/name=catalog,app.kubernetes.io/part-of=devops-store,pod-template-hash=57596c94b

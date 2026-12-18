@@ -1,0 +1,14 @@
+# Drill 3 evidence 2026-12-18 09:19:04 UTC
+2026-12-18T08:40:50Z   Normal    ScalingReplicaSet   identity                          Scaled up replica set identity-587684947b from 0 to 1
+2026-12-18T08:45:58Z   Warning   Failed              identity-587684947b-kpjxf         Error: secret "identity-secret" not found
+2026-12-18T09:18:38Z   Normal    ScalingReplicaSet   identity                          Scaled down replica set identity-587684947b from 1 to 0
+[{"configMapRef":{"name":"identity-config"}},{"secretRef":{"name":"identity-secrets"}}]
+NAME               TYPE     DATA   AGE
+catalog-secrets    Opaque   2      17h
+gateway-secrets    Opaque   1      23h
+identity-secrets   Opaque   4      17h
+postgres-secrets   Opaque   2      22h
+rabbitmq-secrets   Opaque   3      22h
+NAME                        READY   STATUS    RESTARTS   AGE
+identity-748679b98f-hf2fs   1/1     Running   0          111m
+identity-748679b98f-ljm6z   1/1     Running   0          112m

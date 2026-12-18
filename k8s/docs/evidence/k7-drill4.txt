@@ -1,0 +1,11 @@
+# Drill 4 evidence 2026-12-18 09:28:37 UTC
+2026-12-18T09:19:04Z   Normal    ScalingReplicaSet              catalog                           Scaled up replica set catalog-8464769886 from 0 to 1
+2026-12-18T09:25:08Z   Warning   BackOff                        catalog-8464769886-6tf2p          Back-off restarting failed container catalog in pod catalog-8464769886-6tf2p_devops-store(9602feb7-ebd2-4b8a-a094-0b79cc256128)
+2026-12-18T09:28:15Z   Normal    ScalingReplicaSet              catalog                           Scaled down replica set catalog-8464769886 from 1 to 0
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-57596c94b-r8ml2   2m           72Mi            
+catalog-57596c94b-rgcwj   6m           72Mi            
+{"limits":{"cpu":"500m","memory":"384Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}
+NAME                      READY   STATUS    RESTARTS   AGE
+catalog-57596c94b-r8ml2   1/1     Running   0          121m
+catalog-57596c94b-rgcwj   1/1     Running   0          121m

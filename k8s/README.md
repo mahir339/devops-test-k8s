@@ -11,7 +11,7 @@ All manifests are plain YAML written by hand (no Helm).
 | K-4 Gateway, Catalog, Identity + FE | [`k4-app/`](k4-app) | Done |
 | K-5 HPA, rolling update, rollback, PDB | [`k5-scaling/`](k5-scaling) | Done |
 | K-6 Migration Job + backup CronJob | [`k6-jobs/`](k6-jobs) | Done |
-| K-7 Troubleshooting drill | — | To do |
+| K-7 Troubleshooting drill | [`k7-troubleshooting/`](k7-troubleshooting) | Done |
 
 ## Architecture (after K-2)
 
@@ -459,3 +459,32 @@ postgres-backup-29959650   CronJob   SuccessCriteriaMet   1             2026-12-
 - **Restore test:** the latest `catalog_db.dump` was restored into a scratch database. It has **6 products, the same as the live `catalog_db`**, and the scratch DB was dropped afterwards.
 
 **3. `verify.sh`.** [`docs/evidence/k6-verify.txt`](docs/evidence/k6-verify.txt): **13 passed, 0 failed.**
+
+## K-7: troubleshooting drill
+
+Task: five faults are injected (bad image, wrong selector, missing secret, OOMKilled, port mismatch).
+**Done When:** one RCA per issue using describe/logs/events/exec, without recreating the cluster.
+
+**Result:** all 5 were diagnosed and fixed on the live cluster. The RCAs are in **[`k7-troubleshooting/RCA.md`](k7-troubleshooting/RCA.md)**, and the evidence is in [`docs/evidence/k7-drill1..5.txt`](docs/evidence).
+After the drill the live objects were identical to Git (`kubectl diff` empty), and K-4/K-5/K-6 `verify.sh` passed 13/13, 19/19 and 13/13.
+
+| # | Fault | Status seen | Decisive evidence | Fix |
+|---|---|---|---|---|
+| 1 | Bad image | `ImagePullBackOff` | `describe` event: `devops-client:v2.0.1: not found` (code NotFound) | `kubectl rollout undo` |
+| 2 | Wrong selector | 502, pods healthy | `describe svc`: **Endpoints empty**; selector `name=catalog-api` vs label `name=catalog` | apply Service from Git |
+| 3 | Missing secret | `CreateContainerConfigError` | event: `secret "identity-secret" not found` (only `identity-secrets` exists) | apply Deployment from Git |
+| 4 | OOMKilled | `CrashLoopBackOff` | `Last State: OOMKilled`, exit 137, limit 40Mi; `top` = 72Mi; `logs --previous` simply stop | apply Deployment from Git |
+| 5 | Port mismatch | 502 on the whole API | endpoints `:8080` vs `containerPort` 10001; `port-forward` to the pod = 200; nginx log `connect() failed ... :8080` | apply Service + ingress-nginx resync |
+
+Two findings worth remembering:
+- **K-5 paid off.** With `maxUnavailable: 0` + readiness probes, faults 1, 3 and 4 only stalled the rollout, and users were never affected. Only the Service-level faults (2, 5) caused errors.
+- **Fixed is not the same as working.** In fault 5 the Service was correct after the fix, but ingress-nginx still proxied to `:8080` (stale cache, seen in its logs and in `/dbg backends`). Re-testing the user-facing URL caught it, and touching the Ingress forced a resync.
+
+**Drill kit for practice** (not part of the app):
+
+```bash
+cd k8s/k7-troubleshooting
+./break.sh 3     # inject fault 1..5; prints only the "ticket"
+#   ...diagnose with get / describe / logs / get events / exec...
+./reset.sh       # re-apply everything from Git, resync ingress-nginx, check 200s + kubectl diff
+```

@@ -1,0 +1,23 @@
+# Drill 1 evidence 2026-12-18 08:36:02 UTC
+deployment.apps/store-frontend 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+4         release v2.0.1 of the store frontend
+5         <none>
+
+RS                          REVISION   READY    IMAGE
+store-frontend-56d9db6d67   1          <none>   ghcr.io/mahir339/devops-client:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+store-frontend-5779d68b8    5          2        ghcr.io/mahir339/devops-client:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+store-frontend-66f6576b97   4          <none>   ghcr.io/mahir339/devops-client:v2.0.1
+store-frontend-8497ccd95c   2          <none>   ghcr.io/mahir339/devops-client:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+2026-12-18T08:25:38Z   Normal    ScalingReplicaSet   store-frontend                    Scaled up replica set store-frontend-66f6576b97 from 0 to 1
+2026-12-18T08:28:27Z   Normal    Pulling             store-frontend-66f6576b97-gsd67   Pulling image "ghcr.io/mahir339/devops-client:v2.0.1"
+2026-12-18T08:28:28Z   Warning   Failed              store-frontend-66f6576b97-gsd67   Failed to pull image "ghcr.io/mahir339/devops-client:v2.0.1": rpc error: code = NotFound desc = failed to pull and unpack image "ghcr.io/mahir339/devops-client:v2.0.1": failed to resolve reference "ghcr.io/mahir339/devops-client:v2.0.1": ghcr.io/mahir339/devops-client:v2.0.1: not found
+2026-12-18T08:28:28Z   Warning   Failed              store-frontend-66f6576b97-gsd67   Error: ErrImagePull
+2026-12-18T08:30:43Z   Warning   Failed              store-frontend-66f6576b97-gsd67   Error: ImagePullBackOff
+2026-12-18T08:31:06Z   Normal    BackOff             store-frontend-66f6576b97-gsd67   Back-off pulling image "ghcr.io/mahir339/devops-client:v2.0.1"
+2026-12-18T08:35:39Z   Normal    ScalingReplicaSet   store-frontend                    Scaled down replica set store-frontend-66f6576b97 from 1 to 0
+NAME                             READY   STATUS    RESTARTS   AGE
+store-frontend-5779d68b8-4fhmf   1/1     Running   0          132m
+store-frontend-5779d68b8-spt9s   1/1     Running   0          133m
