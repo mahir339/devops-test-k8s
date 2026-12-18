@@ -1,0 +1,584 @@
+# K-5 HPA load test   2026-12-18 06:23:32 UTC
+# k6 Job: 40 virtual users, GET http://gateway/api/products/ (30s ramp, 3m hold, 30s ramp-down)
+
+===== 06:23:32  BEFORE: idle
+NAME      REFERENCE            TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 19%/50%         2         6         2          7s
+catalog   Deployment/catalog   cpu: <unknown>/50%   2         6         2          7s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   138m         43Mi            
+catalog-88f59dff8-fdk2z   180m         42Mi            
+gateway-59bcc459c-nwbxs   23m          27Mi            
+gateway-59bcc459c-z2n9x   16m          28Mi            
+configmap/k6-loadtest-script unchanged
+job.batch/k6-loadtest created
+
+===== 06:23:48  UNDER LOAD
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 15%/50%   2         6         2          23s
+catalog   Deployment/catalog   cpu: 31%/50%   2         6         2          23s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   31m          45Mi            
+catalog-88f59dff8-fdk2z   180m         42Mi            
+gateway-59bcc459c-nwbxs   14m          28Mi            
+gateway-59bcc459c-z2n9x   17m          28Mi            
+
+===== 06:24:03  UNDER LOAD
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 20%/50%   2         6         2          38s
+catalog   Deployment/catalog   cpu: 75%/50%   2         6         2          39s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   120m         61Mi            
+catalog-88f59dff8-fdk2z   30m          45Mi            
+gateway-59bcc459c-nwbxs   27m          30Mi            
+gateway-59bcc459c-z2n9x   14m          28Mi            
+
+===== 06:24:19  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 353%/50%   2         6         2          54s
+catalog   Deployment/catalog   cpu: 194%/50%   2         6         3          54s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   120m         61Mi            
+catalog-88f59dff8-fdk2z   269m         64Mi            
+catalog-88f59dff8-sk84h   430m         61Mi            
+gateway-59bcc459c-nwbxs   394m         46Mi            
+gateway-59bcc459c-z2n9x   312m         44Mi            
+
+===== 06:24:35  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 402%/50%   2         6         4          70s
+catalog   Deployment/catalog   cpu: 495%/50%   2         6         5          70s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   499m         70Mi            
+catalog-88f59dff8-ch5xk   168m         42Mi            
+catalog-88f59dff8-fdk2z   499m         65Mi            
+catalog-88f59dff8-sk84h   489m         61Mi            
+catalog-88f59dff8-vlhhk   157m         42Mi            
+gateway-59bcc459c-djbk7   104m         30Mi            
+gateway-59bcc459c-nwbxs   407m         49Mi            
+gateway-59bcc459c-tkdgb   179m         34Mi            
+gateway-59bcc459c-z2n9x   398m         52Mi            
+
+===== 06:24:51  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 294%/50%   2         6         6          86s
+catalog   Deployment/catalog   cpu: 317%/50%   2         6         6          86s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   499m         70Mi            
+catalog-88f59dff8-ch5xk   48m          44Mi            
+catalog-88f59dff8-fdk2z   498m         67Mi            
+catalog-88f59dff8-js75l   234m         42Mi            
+catalog-88f59dff8-sk84h   500m         66Mi            
+catalog-88f59dff8-vlhhk   44m          44Mi            
+gateway-59bcc459c-c8kxx   67m          27Mi            
+gateway-59bcc459c-djbk7   89m          37Mi            
+gateway-59bcc459c-hhdsp   77m          27Mi            
+gateway-59bcc459c-nwbxs   452m         51Mi            
+gateway-59bcc459c-tkdgb   182m         37Mi            
+gateway-59bcc459c-z2n9x   342m         59Mi            
+
+===== 06:25:06  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 179%/50%   2         6         6          101s
+catalog   Deployment/catalog   cpu: 265%/50%   2         6         6          101s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   497m         74Mi            
+catalog-88f59dff8-ch5xk   19m          45Mi            
+catalog-88f59dff8-fdk2z   496m         72Mi            
+catalog-88f59dff8-js75l   67m          44Mi            
+catalog-88f59dff8-sk84h   500m         66Mi            
+catalog-88f59dff8-vlhhk   14m          45Mi            
+gateway-59bcc459c-c8kxx   10m          28Mi            
+gateway-59bcc459c-djbk7   152m         46Mi            
+gateway-59bcc459c-hhdsp   15m          27Mi            
+gateway-59bcc459c-nwbxs   429m         60Mi            
+gateway-59bcc459c-tkdgb   211m         47Mi            
+gateway-59bcc459c-z2n9x   259m         53Mi            
+
+===== 06:25:22  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 146%/50%   2         6         6          117s
+catalog   Deployment/catalog   cpu: 257%/50%   2         6         6          117s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   500m         80Mi            
+catalog-88f59dff8-ch5xk   16m          44Mi            
+catalog-88f59dff8-fdk2z   498m         73Mi            
+catalog-88f59dff8-js75l   19m          45Mi            
+catalog-88f59dff8-sk84h   499m         72Mi            
+catalog-88f59dff8-vlhhk   14m          46Mi            
+gateway-59bcc459c-c8kxx   10m          28Mi            
+gateway-59bcc459c-djbk7   45m          44Mi            
+gateway-59bcc459c-hhdsp   18m          28Mi            
+gateway-59bcc459c-nwbxs   352m         54Mi            
+gateway-59bcc459c-tkdgb   232m         53Mi            
+gateway-59bcc459c-z2n9x   220m         52Mi            
+
+===== 06:25:38  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 124%/50%   2         6         6          2m14s
+catalog   Deployment/catalog   cpu: 258%/50%   2         6         6          2m14s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   499m         84Mi            
+catalog-88f59dff8-ch5xk   17m          45Mi            
+catalog-88f59dff8-fdk2z   498m         80Mi            
+catalog-88f59dff8-js75l   19m          46Mi            
+catalog-88f59dff8-sk84h   496m         73Mi            
+catalog-88f59dff8-vlhhk   23m          48Mi            
+gateway-59bcc459c-c8kxx   17m          28Mi            
+gateway-59bcc459c-djbk7   35m          44Mi            
+gateway-59bcc459c-hhdsp   19m          29Mi            
+gateway-59bcc459c-nwbxs   332m         52Mi            
+gateway-59bcc459c-tkdgb   123m         49Mi            
+gateway-59bcc459c-z2n9x   220m         52Mi            
+
+===== 06:25:54  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 135%/50%   2         6         6          2m30s
+catalog   Deployment/catalog   cpu: 260%/50%   2         6         6          2m30s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   498m         76Mi            
+catalog-88f59dff8-ch5xk   10m          50Mi            
+catalog-88f59dff8-fdk2z   497m         77Mi            
+catalog-88f59dff8-js75l   32m          48Mi            
+catalog-88f59dff8-sk84h   489m         77Mi            
+catalog-88f59dff8-vlhhk   10m          50Mi            
+gateway-59bcc459c-c8kxx   17m          29Mi            
+gateway-59bcc459c-djbk7   35m          44Mi            
+gateway-59bcc459c-hhdsp   15m          29Mi            
+gateway-59bcc459c-nwbxs   378m         53Mi            
+gateway-59bcc459c-tkdgb   171m         47Mi            
+gateway-59bcc459c-z2n9x   333m         51Mi            
+
+===== 06:26:11  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 179%/50%   2         6         6          2m46s
+catalog   Deployment/catalog   cpu: 265%/50%   2         6         6          2m46s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   501m         77Mi            
+catalog-88f59dff8-ch5xk   71m          53Mi            
+catalog-88f59dff8-fdk2z   498m         81Mi            
+catalog-88f59dff8-js75l   11m          48Mi            
+catalog-88f59dff8-sk84h   457m         75Mi            
+catalog-88f59dff8-vlhhk   57m          53Mi            
+gateway-59bcc459c-c8kxx   13m          29Mi            
+gateway-59bcc459c-djbk7   60m          46Mi            
+gateway-59bcc459c-hhdsp   23m          29Mi            
+gateway-59bcc459c-nwbxs   391m         53Mi            
+gateway-59bcc459c-tkdgb   234m         50Mi            
+gateway-59bcc459c-z2n9x   356m         53Mi            
+
+===== 06:26:27  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 190%/50%   2         6         6          3m2s
+catalog   Deployment/catalog   cpu: 248%/50%   2         6         6          3m2s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   498m         76Mi            
+catalog-88f59dff8-ch5xk   71m          53Mi            
+catalog-88f59dff8-fdk2z   492m         76Mi            
+catalog-88f59dff8-js75l   13m          51Mi            
+catalog-88f59dff8-sk84h   409m         75Mi            
+catalog-88f59dff8-vlhhk   8m           53Mi            
+gateway-59bcc459c-c8kxx   92m          33Mi            
+gateway-59bcc459c-djbk7   39m          44Mi            
+gateway-59bcc459c-hhdsp   80m          33Mi            
+gateway-59bcc459c-nwbxs   368m         54Mi            
+gateway-59bcc459c-tkdgb   220m         51Mi            
+gateway-59bcc459c-z2n9x   346m         56Mi            
+
+===== 06:26:43  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 167%/50%   2         6         6          3m18s
+catalog   Deployment/catalog   cpu: 249%/50%   2         6         6          3m18s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   497m         77Mi            
+catalog-88f59dff8-ch5xk   19m          54Mi            
+catalog-88f59dff8-fdk2z   495m         77Mi            
+catalog-88f59dff8-js75l   60m          53Mi            
+catalog-88f59dff8-sk84h   409m         75Mi            
+catalog-88f59dff8-vlhhk   19m          54Mi            
+gateway-59bcc459c-c8kxx   7m           33Mi            
+gateway-59bcc459c-djbk7   46m          45Mi            
+gateway-59bcc459c-hhdsp   10m          33Mi            
+gateway-59bcc459c-nwbxs   429m         54Mi            
+gateway-59bcc459c-tkdgb   169m         50Mi            
+gateway-59bcc459c-z2n9x   346m         56Mi            
+
+===== 06:26:59  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 182%/50%   2         6         6          3m34s
+catalog   Deployment/catalog   cpu: 232%/50%   2         6         6          3m34s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   497m         77Mi            
+catalog-88f59dff8-ch5xk   5m           54Mi            
+catalog-88f59dff8-fdk2z   497m         77Mi            
+catalog-88f59dff8-js75l   21m          54Mi            
+catalog-88f59dff8-sk84h   368m         77Mi            
+catalog-88f59dff8-vlhhk   7m           54Mi            
+gateway-59bcc459c-c8kxx   7m           33Mi            
+gateway-59bcc459c-djbk7   47m          45Mi            
+gateway-59bcc459c-hhdsp   10m          33Mi            
+gateway-59bcc459c-nwbxs   446m         52Mi            
+gateway-59bcc459c-tkdgb   160m         50Mi            
+gateway-59bcc459c-z2n9x   427m         52Mi            
+
+===== 06:27:15  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 165%/50%   2         6         6          3m50s
+catalog   Deployment/catalog   cpu: 243%/50%   2         6         6          3m50s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   497m         75Mi            
+catalog-88f59dff8-ch5xk   54m          56Mi            
+catalog-88f59dff8-fdk2z   492m         80Mi            
+catalog-88f59dff8-js75l   6m           54Mi            
+catalog-88f59dff8-sk84h   364m         77Mi            
+catalog-88f59dff8-vlhhk   49m          56Mi            
+gateway-59bcc459c-c8kxx   8m           33Mi            
+gateway-59bcc459c-djbk7   45m          46Mi            
+gateway-59bcc459c-hhdsp   11m          33Mi            
+gateway-59bcc459c-nwbxs   329m         52Mi            
+gateway-59bcc459c-tkdgb   160m         50Mi            
+gateway-59bcc459c-z2n9x   438m         52Mi            
+
+===== 06:27:31  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 152%/50%   2         6         6          4m6s
+catalog   Deployment/catalog   cpu: 251%/50%   2         6         6          4m6s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   495m         77Mi            
+catalog-88f59dff8-ch5xk   4m           55Mi            
+catalog-88f59dff8-fdk2z   494m         78Mi            
+catalog-88f59dff8-js75l   60m          56Mi            
+catalog-88f59dff8-sk84h   455m         74Mi            
+catalog-88f59dff8-vlhhk   3m           56Mi            
+gateway-59bcc459c-c8kxx   9m           30Mi            
+gateway-59bcc459c-djbk7   48m          47Mi            
+gateway-59bcc459c-hhdsp   13m          33Mi            
+gateway-59bcc459c-nwbxs   359m         52Mi            
+gateway-59bcc459c-tkdgb   185m         53Mi            
+gateway-59bcc459c-z2n9x   303m         53Mi            
+
+===== 06:27:47  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 139%/50%   2         6         6          4m22s
+catalog   Deployment/catalog   cpu: 222%/50%   2         6         6          4m22s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   493m         77Mi            
+catalog-88f59dff8-ch5xk   6m           55Mi            
+catalog-88f59dff8-fdk2z   494m         78Mi            
+catalog-88f59dff8-js75l   3m           56Mi            
+catalog-88f59dff8-sk84h   334m         76Mi            
+catalog-88f59dff8-vlhhk   4m           56Mi            
+gateway-59bcc459c-c8kxx   9m           30Mi            
+gateway-59bcc459c-djbk7   34m          50Mi            
+gateway-59bcc459c-hhdsp   13m          33Mi            
+gateway-59bcc459c-nwbxs   347m         53Mi            
+gateway-59bcc459c-tkdgb   90m          49Mi            
+gateway-59bcc459c-z2n9x   344m         52Mi            
+
+===== 06:28:03  UNDER LOAD
+NAME      REFERENCE            TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 137%/50%   2         6         6          4m38s
+catalog   Deployment/catalog   cpu: 177%/50%   2         6         6          4m38s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   497m         76Mi            
+catalog-88f59dff8-ch5xk   62m          56Mi            
+catalog-88f59dff8-fdk2z   458m         80Mi            
+catalog-88f59dff8-js75l   3m           56Mi            
+catalog-88f59dff8-sk84h   4m           76Mi            
+catalog-88f59dff8-vlhhk   42m          58Mi            
+gateway-59bcc459c-c8kxx   28m          36Mi            
+gateway-59bcc459c-djbk7   11m          50Mi            
+gateway-59bcc459c-hhdsp   14m          36Mi            
+gateway-59bcc459c-nwbxs   267m         51Mi            
+gateway-59bcc459c-tkdgb   90m          49Mi            
+gateway-59bcc459c-z2n9x   413m         53Mi            
+
+===== Pods at the end of the load test
+NAME                      READY   STATUS    RESTARTS   AGE     IP            NODE                   NOMINATED NODE   READINESS GATES
+catalog-88f59dff8-b74jq   1/1     Running   0          5m7s    10.244.2.11   devops-store-worker2   <none>           <none>
+catalog-88f59dff8-ch5xk   1/1     Running   0          3m55s   10.244.2.15   devops-store-worker2   <none>           <none>
+catalog-88f59dff8-fdk2z   1/1     Running   0          4m55s   10.244.1.10   devops-store-worker    <none>           <none>
+catalog-88f59dff8-js75l   1/1     Running   0          3m40s   10.244.1.15   devops-store-worker    <none>           <none>
+catalog-88f59dff8-sk84h   1/1     Running   0          4m10s   10.244.2.13   devops-store-worker2   <none>           <none>
+catalog-88f59dff8-vlhhk   1/1     Running   0          3m55s   10.244.1.13   devops-store-worker    <none>           <none>
+gateway-59bcc459c-c8kxx   1/1     Running   0          3m40s   10.244.1.14   devops-store-worker    <none>           <none>
+gateway-59bcc459c-djbk7   1/1     Running   0          3m55s   10.244.1.12   devops-store-worker    <none>           <none>
+gateway-59bcc459c-hhdsp   1/1     Running   0          3m40s   10.244.2.16   devops-store-worker2   <none>           <none>
+gateway-59bcc459c-nwbxs   1/1     Running   0          5m      10.244.1.8    devops-store-worker    <none>           <none>
+gateway-59bcc459c-tkdgb   1/1     Running   0          3m55s   10.244.2.14   devops-store-worker2   <none>           <none>
+gateway-59bcc459c-z2n9x   1/1     Running   0          5m7s    10.244.2.10   devops-store-worker2   <none>           <none>
+
+===== k6 summary
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<2000' p(95)=101.75ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 206362  859.831809/s
+    checks_succeeded...: 100.00% 206362 out of 206362
+    checks_failed......: 0.00%   0 out of 206362
+
+    ✓ status is 200
+
+    HTTP
+    http_req_duration..............: avg=40.63ms med=17.33ms p(90)=97.09ms p(95)=101.75ms max=1.28s
+      { expected_response:true }...: avg=40.63ms med=17.33ms p(90)=97.09ms p(95)=101.75ms max=1.28s
+    http_req_failed................: 0.00%  0 out of 206362
+    http_reqs......................: 206362 859.831809/s
+
+    EXECUTION
+    iteration_duration.............: avg=40.76ms med=17.45ms p(90)=97.24ms p(95)=101.94ms max=1.28s
+    iterations.....................: 206362 859.831809/s
+    vus............................: 1      min=1           max=40
+    vus_max........................: 40     min=40          max=40
+
+    NETWORK
+    data_received..................: 196 MB 816 kB/s
+    data_sent......................: 16 MB  65 kB/s
+
+
+
+
+running (4m00.0s), 00/40 VUs, 206362 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/40 VUs  4m0s
+
+===== HPA scaling events
+TIME                   HPA       REASON                         MESSAGE
+2026-12-18T06:23:25Z   catalog   FailedGetResourceMetric        failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+2026-12-18T06:23:25Z   catalog   FailedComputeMetricsReplicas   invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+2026-12-18T06:23:55Z   catalog   SuccessfulRescale              New size: 3; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:10Z   catalog   SuccessfulRescale              New size: 5; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:10Z   gateway   SuccessfulRescale              New size: 4; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:25Z   catalog   SuccessfulRescale              New size: 6; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:25Z   gateway   SuccessfulRescale              New size: 6; reason: cpu resource utilization (percentage of request) above target
+
+===== Cool-down: waiting for scale-in back to minReplicas (60s window, -1 pod / 30s)
+
+===== 06:28:21  COOL-DOWN
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 57%/50%   2         6         6          4m56s
+catalog   Deployment/catalog   cpu: 20%/50%   2         6         6          4m56s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   77m          75Mi            
+catalog-88f59dff8-ch5xk   3m           57Mi            
+catalog-88f59dff8-fdk2z   2m           79Mi            
+catalog-88f59dff8-js75l   36m          58Mi            
+catalog-88f59dff8-sk84h   2m           76Mi            
+catalog-88f59dff8-vlhhk   2m           57Mi            
+gateway-59bcc459c-c8kxx   73m          37Mi            
+gateway-59bcc459c-djbk7   7m           50Mi            
+gateway-59bcc459c-hhdsp   58m          37Mi            
+gateway-59bcc459c-nwbxs   7m           52Mi            
+gateway-59bcc459c-tkdgb   31m          54Mi            
+gateway-59bcc459c-z2n9x   167m         51Mi            
+
+===== 06:28:36  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 8%/50%   2         6         6          5m11s
+catalog   Deployment/catalog   cpu: 3%/50%   2         6         6          5m11s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   8m           78Mi            
+catalog-88f59dff8-ch5xk   2m           57Mi            
+catalog-88f59dff8-fdk2z   4m           79Mi            
+catalog-88f59dff8-js75l   2m           57Mi            
+catalog-88f59dff8-sk84h   3m           73Mi            
+catalog-88f59dff8-vlhhk   2m           58Mi            
+gateway-59bcc459c-c8kxx   8m           37Mi            
+gateway-59bcc459c-djbk7   11m          50Mi            
+gateway-59bcc459c-hhdsp   10m          37Mi            
+gateway-59bcc459c-nwbxs   7m           52Mi            
+gateway-59bcc459c-tkdgb   7m           54Mi            
+gateway-59bcc459c-z2n9x   8m           52Mi            
+
+===== 06:28:52  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 9%/50%   2         6         6          5m27s
+catalog   Deployment/catalog   cpu: 3%/50%   2         6         6          5m27s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   3m           78Mi            
+catalog-88f59dff8-ch5xk   3m           56Mi            
+catalog-88f59dff8-fdk2z   4m           79Mi            
+catalog-88f59dff8-js75l   4m           58Mi            
+catalog-88f59dff8-sk84h   2m           73Mi            
+catalog-88f59dff8-vlhhk   3m           58Mi            
+gateway-59bcc459c-c8kxx   9m           37Mi            
+gateway-59bcc459c-djbk7   11m          50Mi            
+gateway-59bcc459c-hhdsp   9m           37Mi            
+gateway-59bcc459c-nwbxs   10m          52Mi            
+gateway-59bcc459c-tkdgb   8m           54Mi            
+gateway-59bcc459c-z2n9x   9m           51Mi            
+
+===== 06:29:07  COOL-DOWN
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 10%/50%   2         6         6          5m42s
+catalog   Deployment/catalog   cpu: 4%/50%    2         6         6          5m42s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   3m           78Mi            
+catalog-88f59dff8-ch5xk   4m           57Mi            
+catalog-88f59dff8-fdk2z   10m          79Mi            
+catalog-88f59dff8-sk84h   5m           74Mi            
+catalog-88f59dff8-vlhhk   3m           57Mi            
+gateway-59bcc459c-c8kxx   10m          37Mi            
+gateway-59bcc459c-djbk7   11m          47Mi            
+gateway-59bcc459c-hhdsp   9m           37Mi            
+gateway-59bcc459c-nwbxs   10m          52Mi            
+gateway-59bcc459c-tkdgb   8m           54Mi            
+gateway-59bcc459c-z2n9x   16m          52Mi            
+
+===== 06:29:22  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 9%/50%   2         6         6          5m57s
+catalog   Deployment/catalog   cpu: 2%/50%   2         6         5          5m57s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           78Mi            
+catalog-88f59dff8-ch5xk   2m           57Mi            
+catalog-88f59dff8-fdk2z   4m           79Mi            
+catalog-88f59dff8-sk84h   2m           73Mi            
+catalog-88f59dff8-vlhhk   4m           57Mi            
+gateway-59bcc459c-c8kxx   10m          37Mi            
+gateway-59bcc459c-djbk7   10m          47Mi            
+gateway-59bcc459c-hhdsp   10m          37Mi            
+gateway-59bcc459c-nwbxs   10m          52Mi            
+gateway-59bcc459c-z2n9x   10m          51Mi            
+
+===== 06:29:38  COOL-DOWN
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 10%/50%   2         6         5          6m13s
+catalog   Deployment/catalog   cpu: 5%/50%    2         6         5          6m13s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           74Mi            
+catalog-88f59dff8-ch5xk   4m           57Mi            
+catalog-88f59dff8-fdk2z   2m           79Mi            
+catalog-88f59dff8-vlhhk   8m           59Mi            
+gateway-59bcc459c-c8kxx   10m          37Mi            
+gateway-59bcc459c-djbk7   11m          47Mi            
+gateway-59bcc459c-hhdsp   10m          37Mi            
+gateway-59bcc459c-nwbxs   9m           52Mi            
+gateway-59bcc459c-z2n9x   10m          51Mi            
+
+===== 06:29:53  COOL-DOWN
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 9%/50%    2         6         5          6m28s
+catalog   Deployment/catalog   cpu: 18%/50%   2         6         4          6m28s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           74Mi            
+catalog-88f59dff8-ch5xk   36m          64Mi            
+catalog-88f59dff8-fdk2z   2m           79Mi            
+catalog-88f59dff8-vlhhk   33m          64Mi            
+gateway-59bcc459c-c8kxx   10m          37Mi            
+gateway-59bcc459c-djbk7   11m          47Mi            
+gateway-59bcc459c-hhdsp   9m           38Mi            
+gateway-59bcc459c-nwbxs   9m           52Mi            
+gateway-59bcc459c-z2n9x   9m           51Mi            
+
+===== 06:30:09  COOL-DOWN
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 10%/50%   2         6         5          6m44s
+catalog   Deployment/catalog   cpu: 2%/50%    2         6         4          6m44s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           74Mi            
+catalog-88f59dff8-ch5xk   2m           64Mi            
+catalog-88f59dff8-fdk2z   2m           79Mi            
+catalog-88f59dff8-vlhhk   2m           65Mi            
+gateway-59bcc459c-djbk7   11m          47Mi            
+gateway-59bcc459c-hhdsp   11m          37Mi            
+gateway-59bcc459c-nwbxs   10m          52Mi            
+gateway-59bcc459c-z2n9x   10m          51Mi            
+
+===== 06:30:24  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 9%/50%   2         6         4          6m59s
+catalog   Deployment/catalog   cpu: 2%/50%   2         6         4          6m59s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           74Mi            
+catalog-88f59dff8-ch5xk   2m           65Mi            
+catalog-88f59dff8-vlhhk   2m           65Mi            
+gateway-59bcc459c-djbk7   11m          47Mi            
+gateway-59bcc459c-hhdsp   10m          37Mi            
+gateway-59bcc459c-nwbxs   8m           52Mi            
+gateway-59bcc459c-z2n9x   9m           51Mi            
+
+===== 06:30:39  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 9%/50%   2         6         4          7m14s
+catalog   Deployment/catalog   cpu: 1%/50%   2         6         3          7m14s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           74Mi            
+catalog-88f59dff8-ch5xk   1m           64Mi            
+catalog-88f59dff8-vlhhk   2m           65Mi            
+gateway-59bcc459c-djbk7   10m          47Mi            
+gateway-59bcc459c-hhdsp   10m          37Mi            
+gateway-59bcc459c-nwbxs   9m           52Mi            
+gateway-59bcc459c-z2n9x   8m           52Mi            
+
+===== 06:30:55  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 9%/50%   2         6         4          7m30s
+catalog   Deployment/catalog   cpu: 2%/50%   2         6         3          7m30s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           75Mi            
+catalog-88f59dff8-ch5xk   3m           68Mi            
+catalog-88f59dff8-vlhhk   3m           68Mi            
+gateway-59bcc459c-hhdsp   10m          38Mi            
+gateway-59bcc459c-nwbxs   9m           52Mi            
+gateway-59bcc459c-z2n9x   8m           51Mi            
+
+===== 06:31:10  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 9%/50%   2         6         3          7m45s
+catalog   Deployment/catalog   cpu: 2%/50%   2         6         3          7m45s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           74Mi            
+catalog-88f59dff8-vlhhk   2m           68Mi            
+gateway-59bcc459c-hhdsp   9m           38Mi            
+gateway-59bcc459c-nwbxs   9m           52Mi            
+gateway-59bcc459c-z2n9x   8m           51Mi            
+
+===== 06:31:25  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 8%/50%   2         6         3          8m
+catalog   Deployment/catalog   cpu: 2%/50%   2         6         2          8m
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   1m           75Mi            
+catalog-88f59dff8-vlhhk   2m           68Mi            
+gateway-59bcc459c-hhdsp   9m           38Mi            
+gateway-59bcc459c-nwbxs   8m           52Mi            
+gateway-59bcc459c-z2n9x   8m           51Mi            
+
+===== 06:31:41  COOL-DOWN
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 8%/50%   2         6         3          8m16s
+catalog   Deployment/catalog   cpu: 1%/50%   2         6         2          8m16s
+NAME                      CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-b74jq   2m           75Mi            
+catalog-88f59dff8-vlhhk   2m           68Mi            
+gateway-59bcc459c-hhdsp   9m           38Mi            
+gateway-59bcc459c-nwbxs   8m           52Mi            
+
+===== Final HPA events
+TIME                   HPA       REASON                         MESSAGE
+2026-12-18T06:23:25Z   catalog   FailedGetResourceMetric        failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+2026-12-18T06:23:25Z   catalog   FailedComputeMetricsReplicas   invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+2026-12-18T06:23:55Z   catalog   SuccessfulRescale              New size: 3; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:10Z   gateway   SuccessfulRescale              New size: 4; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:10Z   catalog   SuccessfulRescale              New size: 5; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:25Z   catalog   SuccessfulRescale              New size: 6; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:24:25Z   gateway   SuccessfulRescale              New size: 6; reason: cpu resource utilization (percentage of request) above target
+2026-12-18T06:28:56Z   catalog   SuccessfulRescale              New size: 5; reason: All metrics below target
+2026-12-18T06:29:11Z   gateway   SuccessfulRescale              New size: 5; reason: All metrics below target
+2026-12-18T06:29:26Z   catalog   SuccessfulRescale              New size: 4; reason: All metrics below target
+2026-12-18T06:29:56Z   gateway   SuccessfulRescale              New size: 4; reason: All metrics below target
+2026-12-18T06:30:11Z   catalog   SuccessfulRescale              New size: 3; reason: All metrics below target
+2026-12-18T06:30:41Z   gateway   SuccessfulRescale              New size: 3; reason: All metrics below target
+2026-12-18T06:30:56Z   catalog   SuccessfulRescale              New size: 2; reason: All metrics below target
+2026-12-18T06:31:26Z   gateway   SuccessfulRescale              New size: 2; reason: All metrics below target
+
+Max replicas during load: gateway=6 catalog=6 (min 2, max 6)
+After cool-down:          gateway=2 catalog=2
+RESULT: PASS - load scaled both Deployments out, k6 thresholds passed, HPA scaled back in

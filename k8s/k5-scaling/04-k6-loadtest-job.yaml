@@ -1,0 +1,52 @@
+# K-5 load test: a one-off Job running the official Grafana k6 image against the gateway.
+# Running inside the cluster avoids installing anything on the laptop and removes the
+# WSL -> kind port-forward from the measurement. Start it with ./demo-hpa-loadtest.sh.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-loadtest
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: k6-loadtest
+    app.kubernetes.io/part-of: devops-store
+spec:
+  backoffLimit: 0                 # a load test is not retried
+  ttlSecondsAfterFinished: 3600   # cleaned up 1h after it finishes
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: k6-loadtest
+        app.kubernetes.io/part-of: devops-store
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345          # the k6 image's own non-root user
+        runAsGroup: 12345
+      containers:
+        - name: k6
+          image: grafana/k6:2.4.0
+          imagePullPolicy: IfNotPresent
+          args: ["run", "--no-color", "/scripts/loadtest.js"]
+          env:
+            - name: BASE_URL
+              value: "http://gateway"
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: script
+          configMap:
+            name: k6-loadtest-script

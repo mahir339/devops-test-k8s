@@ -1,0 +1,41 @@
+# K-5 PodDisruptionBudget demo on gateway   2026-12-18 06:34:49 UTC
+deployment "gateway" successfully rolled out
+
+== Budgets
+NAME             MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+catalog          N/A             1                 1                     11m
+gateway          N/A             1                 1                     11m
+identity         N/A             1                 1                     11m
+store-frontend   N/A             1                 1                     11m
+
+== gateway pods
+NAME                      READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+gateway-59bcc459c-hhdsp   1/1     Running   0          10m   10.244.2.16   devops-store-worker2   <none>           <none>
+gateway-59bcc459c-nwbxs   1/1     Running   0          11m   10.244.1.8    devops-store-worker    <none>           <none>
+
+== Eviction 1: gateway-59bcc459c-hhdsp
+>> allowed (budget had 1 disruption left)
+
+== Eviction 2 (immediately): gateway-59bcc459c-nwbxs
+Error from server (TooManyRequests): Cannot evict pod as it would violate the pod's disruption budget.
+>> refused by the PodDisruptionBudget
+
+== Budget right after
+NAME      MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+gateway   N/A             1                 0                     11m
+NAME                      READY   STATUS              RESTARTS   AGE
+gateway-59bcc459c-hhdsp   1/1     Terminating         0          10m
+gateway-59bcc459c-nwbxs   1/1     Running             0          11m
+gateway-59bcc459c-vrr48   0/1     ContainerCreating   0          0s
+
+== Replacement pod comes up, budget recovers
+Waiting for deployment "gateway" rollout to finish: 1 of 2 updated replicas are available...
+Waiting for deployment "gateway" rollout to finish: 1 of 2 updated replicas are available...
+Waiting for deployment "gateway" rollout to finish: 1 of 2 updated replicas are available...
+deployment "gateway" successfully rolled out
+NAME      MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+gateway   N/A             1                 1                     11m
+NAME                      READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+gateway-59bcc459c-nwbxs   1/1     Running   0          11m   10.244.1.8    devops-store-worker    <none>           <none>
+gateway-59bcc459c-vrr48   1/1     Running   0          8s    10.244.2.22   devops-store-worker2   <none>           <none>
+RESULT: PASS - PDB allowed 1 eviction and blocked the 2nd (gateway stayed available)

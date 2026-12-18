@@ -9,6 +9,14 @@ metadata:
     app.kubernetes.io/part-of: devops-store
 spec:
   replicas: 2
+  revisionHistoryLimit: 10
+  # K-5 zero-downtime rolling update (see k2-core/03-gateway-deployment.yaml).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  minReadySeconds: 5
   selector:
     matchLabels:
       app.kubernetes.io/name: identity
@@ -66,6 +74,10 @@ spec:
             limits:
               cpu: 500m
               memory: 384Mi
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           startupProbe:
             httpGet:
               path: /health/live

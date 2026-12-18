@@ -1,0 +1,49 @@
+== Objects
+NAME                                          REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/catalog   Deployment/catalog   cpu: 22%/50%   2         6         3          13m
+horizontalpodautoscaler.autoscaling/gateway   Deployment/gateway   cpu: 33%/50%   2         6         2          13m
+
+NAME                                        MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/catalog          N/A             1                 1                     13m
+poddisruptionbudget.policy/gateway          N/A             1                 1                     13m
+poddisruptionbudget.policy/identity         N/A             1                 1                     13m
+poddisruptionbudget.policy/store-frontend   N/A             1                 1                     13m
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+catalog          2/2     2            2           15h
+gateway          2/2     2            2           20h
+identity         2/2     2            2           15h
+store-frontend   2/2     2            2           20h
+NAME                             CPU(cores)   MEMORY(bytes)   
+catalog-88f59dff8-46876          32m          56Mi            
+catalog-88f59dff8-62sfz          22m          62Mi            
+gateway-59bcc459c-nwbxs          8m           51Mi            
+gateway-59bcc459c-vrr48          58m          34Mi            
+identity-799ddcfc9b-d9zjr        2m           67Mi            
+identity-799ddcfc9b-trq48        1m           65Mi            
+postgres-0                       6m           33Mi            
+rabbitmq-0                       240m         133Mi           
+store-frontend-5779d68b8-4fhmf   1m           13Mi            
+store-frontend-5779d68b8-spt9s   1m           13Mi            
+
+== Checks
+  PASS  metrics-server serves metrics (kubectl top)
+  PASS  hpa/gateway: cpu 33% / target 50%, replicas 2-6
+  PASS  hpa/catalog: cpu 22% / target 50%, replicas 2-6
+  PASS  deploy/gateway: RollingUpdate 1 0 (maxSurge/maxUnavailable), preStop 5s
+  PASS  deploy/gateway: 2/2 ready
+  PASS  pdb/gateway: maxUnavailable 1, disruptions allowed now 1
+  PASS  deploy/catalog: RollingUpdate 1 0 (maxSurge/maxUnavailable), preStop 5s
+  PASS  deploy/catalog: 2/2 ready
+  PASS  pdb/catalog: maxUnavailable 1, disruptions allowed now 1
+  PASS  deploy/identity: RollingUpdate 1 0 (maxSurge/maxUnavailable), preStop 5s
+  PASS  deploy/identity: 2/2 ready
+  PASS  pdb/identity: maxUnavailable 1, disruptions allowed now 1
+  PASS  deploy/store-frontend: RollingUpdate 1 0 (maxSurge/maxUnavailable), preStop 5s
+  PASS  deploy/store-frontend: 2/2 ready
+  PASS  pdb/store-frontend: maxUnavailable 1, disruptions allowed now 1
+  PASS  store API still answers via Ingress (GET /api/products/ = 200)
+  PASS  evidence k5-hpa-loadtest.txt: RESULT: PASS - load scaled both Deployments out, k6 thresholds passed, HPA scaled back in
+  PASS  evidence k5-rolling-update-rollback.txt: RESULT: PASS - zero failed requests through rolling update, bad release and 2x rollout undo
+  PASS  evidence k5-pdb.txt: RESULT: PASS - PDB allowed 1 eviction and blocked the 2nd (gateway stayed available)
+
+RESULT: 19 passed, 0 failed

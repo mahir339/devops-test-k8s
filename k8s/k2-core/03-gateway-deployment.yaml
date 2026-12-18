@@ -8,7 +8,18 @@ metadata:
     app.kubernetes.io/component: api-gateway
     app.kubernetes.io/part-of: devops-store
 spec:
+  # From K-5 on the HPA (k5-scaling/01-hpa.yaml) owns the replica count; 2 = its minReplicas,
+  # so re-applying this file never scales below what the HPA allows.
   replicas: 2
+  revisionHistoryLimit: 10
+  # K-5 zero-downtime rolling update: start 1 extra pod, remove an old one only after
+  # the new one has been Ready for minReadySeconds. Ready pods never drop below desired.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  minReadySeconds: 5
   selector:
     matchLabels:
       app.kubernetes.io/name: gateway
@@ -43,6 +54,12 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+          # K-5: keep serving for 5s after termination starts, so the endpoint is removed from
+          # the Service (and ingress-nginx) before the process stops. No dropped requests.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           # startupProbe: gives .NET up to 60s to boot; liveness/readiness wait until it passes.
           startupProbe:
             httpGet:

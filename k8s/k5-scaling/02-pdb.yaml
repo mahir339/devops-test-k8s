@@ -1,0 +1,60 @@
+# K-5: PodDisruptionBudgets. Voluntary disruptions (kubectl drain, node upgrades, the
+# eviction API) may take down at most 1 pod of each app at a time, so every app keeps
+# serving. maxUnavailable (not minAvailable) so the budget still makes sense when the
+# HPA has scaled gateway/catalog up to 6 pods. Does not protect against crashes/OOM
+# (involuntary disruptions) or "kubectl delete pod".
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gateway
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: devops-store
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: catalog
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: catalog
+    app.kubernetes.io/part-of: devops-store
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: catalog
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: identity
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: identity
+    app.kubernetes.io/part-of: devops-store
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: identity
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: store-frontend
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: store-frontend
+    app.kubernetes.io/part-of: devops-store
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: store-frontend

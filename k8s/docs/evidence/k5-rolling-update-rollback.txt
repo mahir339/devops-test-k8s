@@ -1,0 +1,153 @@
+# K-5 rolling update + rollback on deployment/catalog   2026-12-18 06:31:47 UTC
+deployment "catalog" successfully rolled out
+Strategy: {"rollingUpdate":{"maxSurge":1,"maxUnavailable":0},"type":"RollingUpdate"}
+Baseline revision: 3   image: ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+Client traffic started: GET http://api.localtest.me/api/products/ every 100ms
+
+=================== 06:31:47  1. Rolling update to a new release (config change APP_RELEASE=k5-v2)
+deployment.apps/catalog env updated
+deployment.apps/catalog annotated
+Waiting for deployment "catalog" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+deployment "catalog" successfully rolled out
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+catalog   2/2     2            2           15h
+REPLICASET           REVISION   DESIRED   READY    IMAGE
+catalog-6cdbb6c768   4          2         2        ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7cd4d7c675   2          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7d95bf5b97   1          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-88f59dff8    3          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+NAME                       READY   STATUS        RESTARTS   AGE
+catalog-6cdbb6c768-f25wr   1/1     Running       0          27s
+catalog-6cdbb6c768-fsql8   1/1     Running       0          13s
+catalog-88f59dff8-vlhhk    1/1     Terminating   0          8m4s
+
+=================== 06:32:14  2. Bad release: image tag that does not exist
+deployment.apps/catalog image updated
+deployment.apps/catalog annotated
+Waiting for deployment "catalog" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment spec update to be observed...
+Waiting for deployment "catalog" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 2 out of 4 new replicas have been updated...
+error: timed out waiting for the condition
+>> rollout is stuck, as expected (maxUnavailable=0: no old pod is removed)
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+catalog   2/4     2            2           15h
+REPLICASET           REVISION   DESIRED   READY    IMAGE
+catalog-66b4c87b6    5          2         <none>   ghcr.io/mahir339/catalog-api:k5-does-not-exist
+catalog-6cdbb6c768   4          3         2        ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7cd4d7c675   2          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7d95bf5b97   1          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-88f59dff8    3          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+NAME                       READY   STATUS            RESTARTS   AGE
+catalog-66b4c87b6-7n4tp    0/1     ErrImagePull      0          61s
+catalog-66b4c87b6-wzvl2    0/1     PodInitializing   0          4s
+catalog-6cdbb6c768-f25wr   1/1     Running           0          88s
+catalog-6cdbb6c768-fsql8   1/1     Running           0          74s
+catalog-6cdbb6c768-vv22f   0/1     Running           0          4s
+
+-- why the new pod fails (events):
+Started     Container started
+Pulling     Pulling image "ghcr.io/mahir339/catalog-api:k5-does-not-exist"
+Failed      Failed to pull image "ghcr.io/mahir339/catalog-api:k5-does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image "ghcr.io/mahir339/catalog-api:k5-does-not-exist": failed to resolve reference "ghcr.io/mahir339/catalog-api:k5-does-not-exist": ghcr.io/mahir339/catalog-api:k5-does-not-exist: not found
+Failed      Error: ErrImagePull
+BackOff     Back-off pulling image "ghcr.io/mahir339/catalog-api:k5-does-not-exist"
+Failed      Error: ImagePullBackOff
+
+=================== 06:33:15  3. History before rollback
+deployment.apps/catalog 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+3         <none>
+4         K-5 release v2: APP_RELEASE=k5-v2
+5         K-5 release v3: BAD image tag k5-does-not-exist
+
+
+=================== 06:33:15  4. kubectl rollout undo  (back to the previous revision = release v2)
+Warning: resource deployments/catalog was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/catalog rolled back
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+deployment "catalog" successfully rolled out
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+catalog   4/4     4            4           15h
+REPLICASET           REVISION   DESIRED   READY    IMAGE
+catalog-66b4c87b6    5          0         <none>   ghcr.io/mahir339/catalog-api:k5-does-not-exist
+catalog-6cdbb6c768   6          4         4        ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7cd4d7c675   2          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7d95bf5b97   1          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-88f59dff8    3          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+NAME                       READY   STATUS    RESTARTS   AGE
+catalog-6cdbb6c768-f25wr   1/1     Running   0          113s
+catalog-6cdbb6c768-fsql8   1/1     Running   0          99s
+catalog-6cdbb6c768-rvk9m   1/1     Running   0          15s
+catalog-6cdbb6c768-vv22f   1/1     Running   0          29s
+image now: ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+
+=================== 06:33:40  5. kubectl rollout undo --to-revision=3  (back to the repo manifest state)
+Warning: resource deployments/catalog was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/catalog rolled back
+Waiting for deployment "catalog" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catalog" rollout to finish: 1 old replicas are pending termination...
+deployment "catalog" successfully rolled out
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+catalog   4/4     4            4           15h
+REPLICASET           REVISION   DESIRED   READY    IMAGE
+catalog-66b4c87b6    5          0         <none>   ghcr.io/mahir339/catalog-api:k5-does-not-exist
+catalog-6cdbb6c768   6          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7cd4d7c675   2          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-7d95bf5b97   1          0         <none>   ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+catalog-88f59dff8    7          4         4        ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+NAME                       READY   STATUS        RESTARTS   AGE
+catalog-6cdbb6c768-fsql8   1/1     Terminating   0          2m33s
+catalog-88f59dff8-42tgb    1/1     Running       0          26s
+catalog-88f59dff8-46876    1/1     Running       0          54s
+catalog-88f59dff8-62sfz    1/1     Running       0          40s
+catalog-88f59dff8-qm4wd    1/1     Running       0          13s
+deployment.apps/catalog 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+5         K-5 release v3: BAD image tag k5-does-not-exist
+6         K-5 release v2: APP_RELEASE=k5-v2
+7         <none>
+
+
+=================== 06:34:37  Summary
+Client requests during the whole demo: 954   200 OK: 954   errors: 0
+Final image: ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+APP_RELEASE env present: no
+RESULT: PASS - zero failed requests through rolling update, bad release and 2x rollout undo

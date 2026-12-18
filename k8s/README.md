@@ -9,7 +9,7 @@ All manifests are plain YAML written by hand (no Helm).
 | K-2 Core objects (gateway + store frontend) | [`k2-core/`](k2-core) | Done |
 | K-3 StatefulSets: PostgreSQL + RabbitMQ | [`k3-stateful/`](k3-stateful) | Done |
 | K-4 Gateway, Catalog, Identity + FE | [`k4-app/`](k4-app) | Done |
-| K-5 HPA, rolling update, rollback, PDB | — | To do |
+| K-5 HPA, rolling update, rollback, PDB | [`k5-scaling/`](k5-scaling) | Done |
 | K-6 Migration Job + backup CronJob | — | To do |
 | K-7 Troubleshooting drill | — | To do |
 
@@ -300,3 +300,83 @@ flowchart LR
 | `POST` + `DELETE /api/products` with the token (catalog validates the JWT) | created id 100, then deleted (204) |
 | PostgreSQL | `identity_db`: migration `InitialCreate`, 2 users; `catalog_db`: migration `InitialCreate`, 6 products |
 | CORS preflight from `http://store.localtest.me` | allowed |
+
+## K-5: HPA, rolling update, rollback, PodDisruptionBudget
+
+Task: CPU-based HPA, rolling update, `kubectl rollout undo`, PodDisruptionBudget.
+**Done When:** a load test (hey/k6) triggers HPA scaling; rollback demonstrated.
+
+```bash
+cd k8s/k5-scaling
+./apply.sh                 # Deployments get RollingUpdate strategy + preStop; creates HPAs, PDBs, k6 script
+./demo-hpa-loadtest.sh     # k6 Job (40 VUs, 4 min) -> HPA scales out, then back in   (~8 min)
+./demo-rolling-update.sh   # good update, bad image, rollout undo x2, with live traffic (~3 min)
+./demo-pdb.sh              # Eviction API: 1st eviction allowed, 2nd refused by the PDB
+./verify.sh                # HPA metrics, strategy, preStop, PDBs, evidence files
+```
+
+Requires K-1 (metrics-server) and K-2..K-4 to be applied first.
+
+### What K-5 adds
+
+| Object | Name | Details |
+|---|---|---|
+| HorizontalPodAutoscaler (`autoscaling/v2`) | `gateway`, `catalog` | CPU 50% of the 100m request, **min 2 / max 6**; scale up +2 pods / 15s with no delay, scale down -1 pod / 30s after 60s below target |
+| PodDisruptionBudget (`policy/v1`) | `gateway`, `catalog`, `identity`, `store-frontend` | `maxUnavailable: 1` (still correct when the HPA has 6 pods) |
+| Deployment strategy (K-2/K-4 files) | all 4 Deployments | `RollingUpdate` `maxSurge: 1`, `maxUnavailable: 0`, `minReadySeconds: 5`, `revisionHistoryLimit: 10` |
+| `preStop` (K-2/K-4 files) | all 4 Deployments | native `sleep: 5s` so the pod leaves the Service/Ingress endpoints before it stops |
+| ConfigMap + Job | `k6-loadtest-script`, `k6-loadtest` | official `grafana/k6:2.4.0`, runs in the cluster against `http://gateway/api/products/` |
+
+### How it fits together
+
+```mermaid
+flowchart LR
+    k6["Job k6-loadtest<br/>40 virtual users"] -->|"GET /api/products/"| gwsvc["Service gateway"]
+    gwsvc --> gw["Deployment gateway<br/>2 → 6 pods"]
+    gw --> catsvc["Service catalog-api"] --> cat["Deployment catalog<br/>2 → 6 pods"]
+    cat --> pg[("postgres / catalog_db")]
+    ms["metrics-server (K-1)"] -. "pod CPU every 15s" .-> hpa1 & hpa2
+    hpa1["HPA gateway<br/>target 50% CPU"] -. "scale 2..6" .-> gw
+    hpa2["HPA catalog<br/>target 50% CPU"] -. "scale 2..6" .-> cat
+    pdb["PDBs: maxUnavailable 1"] -. "limits drain / eviction" .-> gw & cat
+```
+
+### Design decisions
+
+- **Which services autoscale.** Gateway and catalog handle every product request (the gateway proxies, catalog queries PostgreSQL), so they get HPAs. Identity is only hit on login, and the gateway rate-limits login, so CPU load can't build up there. It gets a PDB and the rolling strategy, but no HPA.
+- **minReplicas 2.** Keeps one pod per worker node, and lets the PDB always allow one disruption. `replicas: 2` stays in the Deployment files on purpose: it equals `minReplicas`, so re-applying a file never drops below what the HPA allows (the HPA restores its own count within 15s).
+- **maxUnavailable 0 + readiness.** During a rollout a new pod must be Ready (DB check included) for 5s before an old one is removed. A broken release therefore never takes capacity away; it just stalls (demonstrated with a non-existent image tag).
+- **preStop sleep.** This fixes the one failed request seen in the K-2 self-heal demo. The pod keeps serving for 5s while ingress-nginx and kube-proxy remove its endpoint.
+- **Load test inside the cluster.** The k6 Job needs nothing installed on the laptop, and the official image runs as non-root.
+- **Observation.** kube-proxy balances *connections*, not requests, and k6 and YARP reuse keep-alive connections. Load is therefore spread unevenly over new pods (some sit at 4m CPU while others are at 495m). The average still drives the HPA correctly.
+- **Rollback and `kubectl apply`.** `rollout undo` doesn't update the `last-applied-configuration` annotation (kubectl prints a warning). The demo therefore finishes with `undo --to-revision=<baseline>`, which is the exact template from the repo file, so a later `kubectl apply` causes no drift.
+
+### Done When: evidence
+
+**1. Load test triggers HPA scaling.** [`docs/evidence/k5-hpa-loadtest.txt`](docs/evidence/k5-hpa-loadtest.txt): PASS
+
+| | gateway | catalog |
+|---|---|---|
+| Before (idle) | 2 pods | 2 pods |
+| Peak CPU vs target | 152% / 50% | 251% / 50% |
+| HPA events | 2 → 4 → 6 | 2 → 3 → 5 → 6 (within 30s) |
+| After load (cool-down) | 6 → 5 → 4 → 3 → 2 | 6 → 5 → 4 → 3 → 2 |
+
+k6: **206,362 requests in 4 min (~860 req/s), 0.00% failed**, p95 = 101.75 ms, even while pods were being added and removed.
+
+**2. Rolling update and rollback.** [`docs/evidence/k5-rolling-update-rollback.txt`](docs/evidence/k5-rolling-update-rollback.txt): PASS
+
+| Step | Revision | Result |
+|---|---|---|
+| Baseline (repo manifest) | 3 | 2/2 Ready |
+| Rolling update, `APP_RELEASE=k5-v2` | 4 | new pods one at a time, old ones removed after Ready |
+| Bad release, image `catalog-api:k5-does-not-exist` | 5 | new pod `ErrImagePull` / `ImagePullBackOff`, rollout times out, **old pods keep serving** |
+| `kubectl rollout undo` | 6 (= rev 4) | back to v2, all Ready |
+| `kubectl rollout undo --to-revision=3` | 7 (= rev 3) | back to the repo manifest (original image, no `APP_RELEASE`) |
+
+A client called `http://api.localtest.me/api/products/` every 100 ms during all five steps: **954 requests, 954 × 200, 0 errors.**
+
+**3. PodDisruptionBudget.** [`docs/evidence/k5-pdb.txt`](docs/evidence/k5-pdb.txt): PASS
+Two gateway pods, both evicted back to back through the Eviction API (what `kubectl drain` uses): the 1st was allowed, and the 2nd was refused with `Error from server (TooManyRequests): Cannot evict pod as it would violate the pod's disruption budget.` The budget returned to 1 once the replacement pod was Ready.
+
+**4. `verify.sh`.** [`docs/evidence/k5-verify.txt`](docs/evidence/k5-verify.txt): **19 passed, 0 failed.**

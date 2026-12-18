@@ -1,0 +1,75 @@
+# K-5: CPU-based HorizontalPodAutoscalers for the two services that take every API request:
+# the gateway (all traffic) and catalog (product reads). Utilization is measured against the
+# container's CPU *request* (100m for both), using metrics-server from K-1.
+#   desiredReplicas = ceil(currentReplicas * currentCPU / targetCPU)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: devops-store
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gateway
+  minReplicas: 2          # never below 2: keeps the PDB satisfiable and survives one node loss
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50   # 50% of 100m request = 50m per pod
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0      # react to load immediately
+      policies:
+        - type: Pods
+          value: 2                       # at most +2 pods every 15s
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 60     # default is 300s; 60s keeps the demo short
+      policies:
+        - type: Pods
+          value: 1                       # remove at most 1 pod every 30s
+          periodSeconds: 30
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: catalog
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: catalog
+    app.kubernetes.io/part-of: devops-store
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: catalog
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 30
