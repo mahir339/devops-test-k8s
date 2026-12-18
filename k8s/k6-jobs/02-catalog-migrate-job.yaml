@@ -1,0 +1,48 @@
+# K-6: database migration Job for catalog_db (products table + the 6 seed products).
+# Same pattern as 01-identity-migrate-job.yaml.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-db-migrate
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: catalog-db-migrate
+    app.kubernetes.io/component: db-migration
+    app.kubernetes.io/part-of: devops-store
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: catalog-db-migrate
+        app.kubernetes.io/component: db-migration
+        app.kubernetes.io/part-of: devops-store
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: migrate
+          image: ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
+          imagePullPolicy: IfNotPresent
+          args: ["--migrate"]
+          envFrom:
+            - configMapRef:
+                name: catalog-config
+            - secretRef:
+                name: catalog-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

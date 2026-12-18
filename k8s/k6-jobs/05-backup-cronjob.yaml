@@ -1,0 +1,80 @@
+# K-6: nightly PostgreSQL backup to the postgres-backups PVC, every night at 02:00 IST.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: postgres-backup
+    app.kubernetes.io/part-of: devops-store
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Asia/Kolkata"        # explicit, so "nightly" doesn't depend on the node clock
+  concurrencyPolicy: Forbid       # never two backups at the same time
+  startingDeadlineSeconds: 3600   # if the cluster was down at 02:00, still run within 1h
+  successfulJobsHistoryLimit: 3   # run history: last 3 successful Jobs ...
+  failedJobsHistoryLimit: 3       # ... and last 3 failed ones (with their logs)
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres-backup
+        app.kubernetes.io/part-of: devops-store
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: postgres-backup
+            app.kubernetes.io/part-of: devops-store
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70           # 'postgres' user of the alpine image (same as the K-3 server)
+            runAsGroup: 70
+            fsGroup: 70
+          containers:
+            - name: backup
+              image: postgres:17-alpine
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "/scripts/backup.sh"]
+              env:
+                - name: PGHOST
+                  value: postgres           # K-3 Service
+                - name: PGDATABASE
+                  value: postgres
+                - name: PGCONNECT_TIMEOUT
+                  value: "10"
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef: {name: postgres-secrets, key: POSTGRES_USER}
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: postgres-secrets, key: POSTGRES_PASSWORD}
+                - name: BACKUP_KEEP
+                  value: "7"                # one week of nightly backups
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: postgres-backups
+            - name: script
+              configMap:
+                name: postgres-backup-script

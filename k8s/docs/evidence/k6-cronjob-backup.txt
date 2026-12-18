@@ -1,0 +1,93 @@
+# K-6 backup CronJob run history   2026-12-18 07:27:30 UTC
+NAME              SCHEDULE    TIMEZONE       SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+postgres-backup   0 2 * * *   Asia/Kolkata   False     0        <none>          11s
+
+=================== 07:27:31  1. Demo mode: schedule every minute until 3 scheduled runs succeeded
+cronjob.batch/postgres-backup patched
+  07:27:41  successful runs: 0
+  07:27:51  successful runs: 0
+  07:28:01  successful runs: 0
+  07:28:11  successful runs: 1
+  07:28:21  successful runs: 1
+  07:28:31  successful runs: 1
+  07:28:41  successful runs: 1
+  07:28:52  successful runs: 1
+  07:29:02  successful runs: 1
+  07:29:12  successful runs: 2
+  07:29:22  successful runs: 2
+  07:29:32  successful runs: 2
+  07:29:42  successful runs: 2
+  07:29:52  successful runs: 2
+  07:30:02  successful runs: 2
+  07:30:13  successful runs: 3
+
+=================== 07:30:13  2. Nightly schedule restored from 05-backup-cronjob.yaml
+NAME              SCHEDULE    TIMEZONE       SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+postgres-backup   0 2 * * *   Asia/Kolkata   False     0        13s             2m53s
+schedule: 0 2 * * * (Asia/Kolkata)
+lastScheduleTime:   2026-12-18T07:30:00Z
+lastSuccessfulTime: 2026-12-18T07:30:04Z
+
+=================== 07:30:13  3. Run history (Jobs created by the CronJob)
+JOB                        OWNER     STATUS               COMPLETIONS   START                  END
+postgres-backup-29959648   CronJob   SuccessCriteriaMet   1             2026-12-18T07:28:00Z   2026-12-18T07:28:09Z
+postgres-backup-29959649   CronJob   SuccessCriteriaMet   1             2026-12-18T07:29:00Z   2026-12-18T07:29:04Z
+postgres-backup-29959650   CronJob   SuccessCriteriaMet   1             2026-12-18T07:30:00Z   2026-12-18T07:30:04Z
+
+TIME                   REASON             MESSAGE
+2026-12-18T07:28:00Z   SuccessfulCreate   Created job postgres-backup-29959648
+2026-12-18T07:28:09Z   SawCompletedJob    Saw completed job: postgres-backup-29959648, condition: Complete
+2026-12-18T07:29:00Z   SuccessfulCreate   Created job postgres-backup-29959649
+2026-12-18T07:29:04Z   SawCompletedJob    Saw completed job: postgres-backup-29959649, condition: Complete
+2026-12-18T07:30:00Z   SuccessfulCreate   Created job postgres-backup-29959650
+2026-12-18T07:30:04Z   SawCompletedJob    Saw completed job: postgres-backup-29959650, condition: Complete
+
+=================== 07:30:13  4. Log of the latest backup run
+[07:30:00] backup 20261218T073000Z of postgres (server 17.12)
+  catalog_db: 8 KiB, 3 tables
+  customers_db: 4 KiB, 0 tables
+  identity_db: 8 KiB, 2 tables
+  inventory_db: 4 KiB, 0 tables
+  notifications_db: 4 KiB, 0 tables
+  ordering_db: 4 KiB, 0 tables
+[07:30:02] done: /backups/20261218T073000Z (44 KiB); backups kept: 3
+
+=================== 07:30:13  5. Backup files on the PVC
+NAME               STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+postgres-backups   Bound    pvc-506f35d0-2a24-46e7-9583-2aa0767d2c9d   2Gi        RWO            standard       <unset>                 2m54s
+total 12
+drwxr-xr-x    2 postgres postgres      4096 Dec 18 07:28 20261218T072804Z
+drwxr-xr-x    2 postgres postgres      4096 Dec 18 07:29 20261218T072900Z
+drwxr-xr-x    2 postgres postgres      4096 Dec 18 07:30 20261218T073000Z
+lrwxrwxrwx    1 postgres postgres        16 Dec 18 07:30 latest -> 20261218T073000Z
+
+total 40
+-rw-r--r--    1 postgres postgres       582 Dec 18 07:30 SHA256SUMS
+-rw-r--r--    1 postgres postgres      6059 Dec 18 07:30 catalog_db.dump
+-rw-r--r--    1 postgres postgres       861 Dec 18 07:30 customers_db.dump
+-rw-r--r--    1 postgres postgres       534 Dec 18 07:30 globals.sql
+-rw-r--r--    1 postgres postgres      4170 Dec 18 07:30 identity_db.dump
+-rw-r--r--    1 postgres postgres       861 Dec 18 07:30 inventory_db.dump
+-rw-r--r--    1 postgres postgres       877 Dec 18 07:30 notifications_db.dump
+-rw-r--r--    1 postgres postgres       857 Dec 18 07:30 ordering_db.dump
+
+-- checksums:
+globals.sql: OK
+catalog_db.dump: OK
+customers_db.dump: OK
+identity_db.dump: OK
+inventory_db.dump: OK
+notifications_db.dump: OK
+ordering_db.dump: OK
+
+=================== 07:30:15  6. Restore test: latest catalog_db.dump -> scratch database k6_restore_check
+NOTICE:  database "k6_restore_check" does not exist, skipping
+pg_restore: OK
+products in live catalog_db: 6   products in restored copy: 6
+1|Wireless Mouse
+2|Mechanical Keyboard
+3|27-inch Monitor
+scratch database dropped
+
+Successful scheduled runs in history: 3   schedule now: '0 2 * * *'
+RESULT: PASS - CronJob run history visible, backups on PVC verified, restore matches live data

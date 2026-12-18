@@ -10,7 +10,7 @@ All manifests are plain YAML written by hand (no Helm).
 | K-3 StatefulSets: PostgreSQL + RabbitMQ | [`k3-stateful/`](k3-stateful) | Done |
 | K-4 Gateway, Catalog, Identity + FE | [`k4-app/`](k4-app) | Done |
 | K-5 HPA, rolling update, rollback, PDB | [`k5-scaling/`](k5-scaling) | Done |
-| K-6 Migration Job + backup CronJob | — | To do |
+| K-6 Migration Job + backup CronJob | [`k6-jobs/`](k6-jobs) | Done |
 | K-7 Troubleshooting drill | — | To do |
 
 ## Architecture (after K-2)
@@ -226,7 +226,7 @@ Task: deploy the real app on kind. **Done When:** reachable via Ingress hostname
 
 ```bash
 cd k8s/k4-app
-./apply.sh    # Secrets from .env, Identity + Catalog (migrate in initContainers), waits for rollouts
+./apply.sh    # Secrets from .env, migration Jobs (k6-jobs/run-migrations.sh), Identity + Catalog, waits for rollouts
 ./verify.sh   # pods, Services, Ingress, health, products, login, JWT on both services, CORS, DB rows
 ```
 
@@ -240,8 +240,8 @@ Requires K-2 (Gateway, FE, Ingress) and K-3 (PostgreSQL) to be applied first.
 | Secret | `catalog-secrets` | `ConnectionStrings__CatalogDb`, `Jwt__SigningKey` |
 | Secret | `gateway-secrets` (from K-2) | re-created with the **same** `Jwt__SigningKey` from `.env`; the gateway is restarted only if the key changed |
 | ConfigMap | `identity-config`, `catalog-config` | JWT issuer/audience, migrations off at startup, `Cache__Enabled=false` (catalog) |
-| Deployment | `identity` | 2 replicas, port 10007, initContainer `migrate` (`--migrate`), probes, requests/limits, uid 10001 |
-| Deployment | `catalog` | 2 replicas, port 10001, initContainer `migrate`, probes, requests/limits, uid 10001 |
+| Deployment | `identity` | 2 replicas, port 10007, probes, requests/limits, uid 10001 (K-4 had an initContainer `migrate`; since K-6 a Job runs the migration) |
+| Deployment | `catalog` | 2 replicas, port 10001, probes, requests/limits, uid 10001 (migration: same as identity) |
 | Service | `identity-api`, `catalog-api` | ClusterIP `:80` — exactly the names the K-2 gateway ConfigMap already routes to |
 
 The Gateway, the FE (`store-frontend`) and the Ingress (`store.localtest.me`, `api.localtest.me`) come from K-2, and PostgreSQL from K-3. K-4 completes the chain behind the gateway, so no Ingress change is needed.
@@ -258,8 +258,8 @@ flowchart LR
         gw["Deployment gateway<br/>2 pods, YARP :10001<br/>validates JWT, routes"]
         idsvc["Service identity-api :80"]
         catsvc["Service catalog-api :80"]
-        id["Deployment identity<br/>2 pods :10007<br/>initContainer: --migrate"]
-        cat["Deployment catalog<br/>2 pods :10001<br/>initContainer: --migrate"]
+        id["Deployment identity<br/>2 pods :10007<br/>(migrated by Job, K-6)"]
+        cat["Deployment catalog<br/>2 pods :10001<br/>(migrated by Job, K-6)"]
         pg[("StatefulSet postgres (K-3)<br/>identity_db, catalog_db<br/>PVC data-postgres-0")]
         sec[/"Secrets identity-, catalog-, gateway-secrets<br/>one shared Jwt__SigningKey (from .env)"/]
     end
@@ -278,7 +278,7 @@ flowchart LR
 ### Design decisions
 
 - **One JWT signing key.** Identity signs the tokens, and both the gateway and catalog validate them, so all three Secrets carry the same `JWT_SIGNING_KEY` from `.env`. The K-2 gateway Secret previously had a random key, so `create-secrets.sh` replaces it and restarts the gateway once.
-- **Migrations in an initContainer.** The image refuses to start with pending migrations (`FailOnPendingMigrations=true`). The same image with `--migrate` runs first and exits, and the app container starts only after it succeeds. Re-running is a no-op ("schema is up to date"). K-6 moves this into a separate migration **Job**.
+- **Migrations in an initContainer.** The image refuses to start with pending migrations (`FailOnPendingMigrations=true`). The same image with `--migrate` runs first and exits, and the app container starts only after it succeeds. Re-running is a no-op ("schema is up to date"). **K-6 moved this into separate migration Jobs** (see the K-6 section), and the initContainers were removed.
 - **No Redis.** Redis is not part of Variant M. `Cache__Enabled=false` makes catalog read straight from PostgreSQL, using a switch the app itself supports.
 - **Readiness = `/health/ready`.** It includes the PostgreSQL check, so a pod without a database gets no traffic. Liveness and startup use `/health/live`.
 - **Seed users.** The emails and roles come from the image's `appsettings.json`, and only the passwords come from the Secret (`Identity__SeedUsers__N__Password`).
@@ -380,3 +380,82 @@ A client called `http://api.localtest.me/api/products/` every 100 ms during all 
 Two gateway pods, both evicted back to back through the Eviction API (what `kubectl drain` uses): the 1st was allowed, and the 2nd was refused with `Error from server (TooManyRequests): Cannot evict pod as it would violate the pod's disruption budget.` The budget returned to 1 once the replacement pod was Ready.
 
 **4. `verify.sh`.** [`docs/evidence/k5-verify.txt`](docs/evidence/k5-verify.txt): **19 passed, 0 failed.**
+
+## K-6: DB migration Job + nightly backup CronJob
+
+Task: a DB migration Job and a nightly backup CronJob that writes to a PVC.
+**Done When:** Job completes; CronJob run history visible.
+
+```bash
+cd k8s/k6-jobs
+./apply.sh                   # migration Jobs -> Deployments without initContainer -> backup PVC + CronJob
+./demo-migration-job.sh      # migration Job on an EMPTY database: schema + 6 seed products created
+./demo-cronjob-history.sh    # 3 scheduled backup runs, files on the PVC, checksums, restore test
+./verify.sh                  # 13 checks
+./run-migrations.sh          # on its own: re-run the migrations before a release
+```
+
+Requires K-3 (PostgreSQL) and K-4 (identity/catalog ConfigMaps and Secrets). `k4-app/apply.sh` now calls `run-migrations.sh` before it rolls out the Deployments.
+
+### What K-6 adds
+
+| Object | Name | Details |
+|---|---|---|
+| Job | `identity-db-migrate`, `catalog-db-migrate` | app image with `--migrate`; `backoffLimit: 3`, `activeDeadlineSeconds: 300`, `restartPolicy: Never`, kept 24h (`ttlSecondsAfterFinished`), non-root |
+| Deployment (changed) | `identity`, `catalog` | the `migrate` initContainer is removed; the Jobs own migrations |
+| PersistentVolumeClaim | `postgres-backups` | 2Gi, `standard`, separate from `data-postgres-0` |
+| ConfigMap | `postgres-backup-script` | `backup.sh`: `pg_dumpall --globals-only` + `pg_dump -Fc` per database, `pg_restore --list` check, SHA256SUMS, keeps 7 |
+| CronJob | `postgres-backup` | `0 2 * * *` `Asia/Kolkata` (02:00 nightly), `concurrencyPolicy: Forbid`, `startingDeadlineSeconds: 3600`, history 3 successful / 3 failed |
+
+### How it fits together
+
+```mermaid
+flowchart LR
+    subgraph release["Before each release (run-migrations.sh)"]
+        mj1["Job identity-db-migrate<br/>identity-api --migrate"]
+        mj2["Job catalog-db-migrate<br/>catalog-api --migrate"]
+    end
+    mj1 -->|"EF Core migrations"| pg[("postgres-0 (K-3)<br/>6 databases")]
+    mj2 --> pg
+    release -->|"Complete, then roll out"| dep["Deployments identity, catalog<br/>(refuse to start if migrations are pending)"]
+    cj["CronJob postgres-backup<br/>02:00 Asia/Kolkata, Forbid"] -->|"creates a Job each night"| bj["Job postgres-backup-&lt;n&gt;<br/>postgres:17-alpine, backup.sh"]
+    bj -->|"pg_dump each DB"| pg
+    bj -->|"write"| pvc[("PVC postgres-backups<br/>/backups/&lt;timestamp&gt;/*.dump<br/>SHA256SUMS, latest, keep 7")]
+```
+
+### Design decisions
+
+- **Migrations are a Job, not an initContainer.** With an initContainer, every pod start (each replica, each HPA scale-out, each restart) ran the migration again, so 2–6 pods raced for the same schema. A Job runs **once per release**, has its own retries (`backoffLimit`) and timeout, and keeps the result and logs as a record. The apps keep `FailOnPendingMigrations=true`, so they still refuse to start against a schema that is not migrated.
+- **Delete and re-create.** A Job's pod template can't be changed, so `run-migrations.sh` deletes the previous run and creates a new one. It waits for `Complete`, and stops early if the Job `Failed`.
+- **Backup on its own PVC.** If `data-postgres-0` is lost, the backups survive. Note that `standard` (local-path) keeps the data on one kind node and its reclaim policy is `Delete`. That is enough for this task; in production, backups go off the cluster (object storage).
+- **Consistent, checkable dumps.** `pg_dump --format=custom` per database (consistent snapshot, compressed, restorable table by table), plus `pg_dumpall --globals-only --no-role-passwords` for roles, without password hashes. Each dump is checked with `pg_restore --list`, and a SHA256SUMS file is written.
+- **Only complete backups are published.** A run writes to `.tmp-<ts>` and renames it at the end. A failed run exits non-zero (it shows as a failed Job in the history) and leaves no half backup.
+- **Nightly, but safe.** An explicit `timeZone` (02:00 IST), `Forbid` (never two backups at once), and `startingDeadlineSeconds: 3600` (if the laptop or cluster was off at 02:00, it still runs within an hour). The credentials come from the K-3 `postgres-secrets`.
+- **Demo of the run history.** A nightly schedule needs days to build a history, so the demo sets the schedule to every minute until 3 *scheduled* runs succeeded, then re-applies the YAML (back to `0 2 * * *`). The Jobs are real CronJob runs (owner = CronJob), not manual `create job --from`.
+
+### Done When: evidence
+
+**1. Job completes.** [`docs/evidence/k6-migration-jobs.txt`](docs/evidence/k6-migration-jobs.txt), [`docs/evidence/k6-migration-job-demo.txt`](docs/evidence/k6-migration-job-demo.txt): PASS
+
+| Job | Database | Result |
+|---|---|---|
+| `identity-db-migrate` | `identity_db` (already migrated) | Complete 1/1 in 7s: "IdentityDbContext: database schema is up to date" |
+| `catalog-db-migrate` | `catalog_db` (already migrated) | Complete 1/1 in 5s: "CatalogDbContext: database schema is up to date" |
+| `catalog-db-migrate-demo` | **empty** database `k6_migration_check` | Complete 1/1 in 7s: "applying 1 migration(s): 20261110105649_InitialCreate", then tables `products` + `__EFMigrationsHistory` and **6 seed products** (the scratch DB is dropped afterwards) |
+
+The identity and catalog Deployments then rolled out without the initContainer, still 2/2 Ready, and K-4's `verify.sh` still passes (13/13).
+
+**2. CronJob run history visible.** [`docs/evidence/k6-cronjob-backup.txt`](docs/evidence/k6-cronjob-backup.txt): PASS
+
+```
+JOB                        OWNER     STATUS               COMPLETIONS   START                  END
+postgres-backup-29959648   CronJob   SuccessCriteriaMet   1             2026-12-18T07:28:00Z   2026-12-18T07:28:09Z
+postgres-backup-29959649   CronJob   SuccessCriteriaMet   1             2026-12-18T07:29:00Z   2026-12-18T07:29:04Z
+postgres-backup-29959650   CronJob   SuccessCriteriaMet   1             2026-12-18T07:30:00Z   2026-12-18T07:30:04Z
+```
+
+- The events show `SuccessfulCreate` and `SawCompletedJob` for each run, and the CronJob status has `lastSuccessfulTime: 2026-12-18T07:30:04Z`. The schedule is back to `0 2 * * *` (Asia/Kolkata).
+- The PVC `postgres-backups` is Bound and holds 3 timestamped backups plus `latest`. Each contains `globals.sql` and the dumps of all 6 databases, and `sha256sum -c` gives OK for all 7 files.
+- **Restore test:** the latest `catalog_db.dump` was restored into a scratch database. It has **6 products, the same as the live `catalog_db`**, and the scratch DB was dropped afterwards.
+
+**3. `verify.sh`.** [`docs/evidence/k6-verify.txt`](docs/evidence/k6-verify.txt): see the RESULT line at the end.

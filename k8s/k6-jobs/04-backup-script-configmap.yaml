@@ -1,0 +1,49 @@
+# K-6: the backup script run by the CronJob (postgres:17-alpine, same version as the server).
+# Layout on the PVC:
+#   /backups/20261218T020000Z/globals.sql      roles + settings (no password hashes)
+#   /backups/20261218T020000Z/<db>.dump        one pg_dump custom-format file per database
+#   /backups/20261218T020000Z/SHA256SUMS       checksums
+#   /backups/latest -> 20261218T020000Z
+# A run writes to a hidden .tmp- folder and renames it only when everything succeeded,
+# so a timestamped folder is always a complete backup. Keeps the newest BACKUP_KEEP.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-backup-script
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: postgres-backup
+    app.kubernetes.io/part-of: devops-store
+data:
+  backup.sh: |
+    #!/bin/sh
+    set -eu
+    ROOT=/backups
+    KEEP=${BACKUP_KEEP:-7}
+    TS=$(date -u +%Y%m%dT%H%M%SZ)
+    TMP="$ROOT/.tmp-$TS"
+
+    rm -rf "$ROOT"/.tmp-*                     # leftovers of a failed earlier run
+    mkdir -p "$TMP"
+    echo "[$(date -u +%H:%M:%S)] backup $TS of $PGHOST (server $(psql -Atc 'SHOW server_version'))"
+
+    pg_dumpall --globals-only --no-role-passwords > "$TMP/globals.sql"
+
+    DBS=$(psql -Atc "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate AND datname <> 'postgres' ORDER BY 1")
+    [ -n "$DBS" ] || { echo "no databases found"; exit 1; }
+    for db in $DBS; do
+      pg_dump -d "$db" --format=custom --compress=6 --file="$TMP/$db.dump"
+      pg_restore --list "$TMP/$db.dump" > /dev/null    # the dump must be readable
+      echo "  $db: $(du -k "$TMP/$db.dump" | cut -f1) KiB, $(pg_restore --list "$TMP/$db.dump" | grep -c ' TABLE DATA ') tables"
+    done
+
+    (cd "$TMP" && sha256sum globals.sql *.dump > SHA256SUMS)
+    mv "$TMP" "$ROOT/$TS"                      # publish only a complete backup
+    ln -sfn "$TS" "$ROOT/latest"
+
+    # retention: keep the newest $KEEP backups
+    ls -1d "$ROOT"/20*/ 2>/dev/null | sort -r | tail -n +"$((KEEP + 1))" | while read -r old; do
+      echo "  retention: removing $old"; rm -rf "$old"
+    done
+
+    echo "[$(date -u +%H:%M:%S)] done: $ROOT/$TS ($(du -sk "$ROOT/$TS" | cut -f1) KiB); backups kept: $(ls -1d "$ROOT"/20*/ | wc -l)"

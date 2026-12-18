@@ -1,0 +1,18 @@
+# K-6: PVC that holds the PostgreSQL backups. Separate from data-postgres-0, so losing
+# or rebuilding the database volume does not take the backups with it.
+# StorageClass "standard" (local-path, WaitForFirstConsumer): the volume is created on the
+# node of the first backup pod, and later backup pods are scheduled to that node.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-backups
+  namespace: devops-store
+  labels:
+    app.kubernetes.io/name: postgres-backup
+    app.kubernetes.io/part-of: devops-store
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 2Gi

@@ -1,0 +1,33 @@
+== 1. DB migration Jobs
+partitioned roll out complete: 1 new pods have been updated...
+job.batch/identity-db-migrate created
+job.batch/catalog-db-migrate created
+NAME                  STATUS     COMPLETIONS   DURATION   AGE
+catalog-db-migrate    Complete   1/1           5s         8s
+identity-db-migrate   Complete   1/1           7s         8s
+-- identity-db-migrate: IdentityDbContext: database schema is up to date
+-- catalog-db-migrate: CatalogDbContext: database schema is up to date
+== 2. identity/catalog Deployments (migrations no longer in an initContainer)
+deployment.apps/identity configured
+deployment.apps/catalog configured
+deployment "identity" successfully rolled out
+deployment "catalog" successfully rolled out
+== 3. Backup PVC, script and nightly CronJob
+persistentvolumeclaim/postgres-backups created
+configmap/postgres-backup-script created
+cronjob.batch/postgres-backup created
+NAME                            STATUS     COMPLETIONS   DURATION   AGE
+job.batch/catalog-db-migrate    Complete   1/1           5s         30s
+job.batch/identity-db-migrate   Complete   1/1           7s         30s
+job.batch/k6-loadtest           Complete   1/1           4m4s       15m
+
+NAME                            SCHEDULE    TIMEZONE       SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/postgres-backup   0 2 * * *   Asia/Kolkata   False     0        <none>          0s
+
+NAME                                     STATUS    VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0    Bound     pvc-ae82bbc8-89e3-4f27-92df-39d8f56aa285   2Gi        RWO            standard       <unset>                 20h
+persistentvolumeclaim/data-rabbitmq-0    Bound     pvc-4bfd5207-3425-4f21-ac51-c972c3d96447   1Gi        RWO            standard       <unset>                 20h
+persistentvolumeclaim/postgres-backups   Pending                                                                        standard       <unset>                 0s
+The PVC stays Pending until the first backup runs (WaitForFirstConsumer).
+Next: ./demo-cronjob-history.sh  (or a one-off backup:
+  kubectl -n devops-store create job --from=cronjob/postgres-backup postgres-backup-manual-$(date +%s))

@@ -1,0 +1,33 @@
+== Objects
+NAME                                 STATUS     COMPLETIONS   DURATION   AGE
+job.batch/catalog-db-migrate         Complete   1/1           5s         5m58s
+job.batch/identity-db-migrate        Complete   1/1           7s         5m58s
+job.batch/k6-loadtest                Complete   1/1           4m4s       20m
+job.batch/postgres-backup-29959648   Complete   1/1           9s         4m48s
+job.batch/postgres-backup-29959649   Complete   1/1           4s         3m48s
+job.batch/postgres-backup-29959650   Complete   1/1           4s         2m48s
+
+NAME                            SCHEDULE    TIMEZONE       SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/postgres-backup   0 2 * * *   Asia/Kolkata   False     0        2m48s           5m28s
+
+NAME                                     STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0    Bound    pvc-ae82bbc8-89e3-4f27-92df-39d8f56aa285   2Gi        RWO            standard       <unset>                 20h
+persistentvolumeclaim/data-rabbitmq-0    Bound    pvc-4bfd5207-3425-4f21-ac51-c972c3d96447   1Gi        RWO            standard       <unset>                 20h
+persistentvolumeclaim/postgres-backups   Bound    pvc-506f35d0-2a24-46e7-9583-2aa0767d2c9d   2Gi        RWO            standard       <unset>                 5m28s
+
+== Checks
+  PASS  job/identity-db-migrate: Complete 1/1 (IdentityDbContext: database schema is up to date)
+  PASS  job/catalog-db-migrate: Complete 1/1 (CatalogDbContext: database schema is up to date)
+  PASS  identity_db __EFMigrationsHistory: 20261110111444_InitialCreate
+  PASS  catalog_db __EFMigrationsHistory: 20261110105649_InitialCreate
+  PASS  deploy/identity: no migrate initContainer (Job owns migrations), 2/2 ready
+  PASS  deploy/catalog: no migrate initContainer (Job owns migrations), 2/2 ready
+  PASS  cronjob/postgres-backup: nightly 02:00 Asia/Kolkata, Forbid, not suspended
+  PASS  cronjob lastSuccessfulTime: 2026-12-18T07:30:04Z
+  PASS  run history: 3 successful Job(s): postgres-backup-29959648 postgres-backup-29959649 postgres-backup-29959650 
+  PASS  pvc/postgres-backups: Bound standard 2Gi
+  PASS  app still serves GET /api/products/ via Ingress (200)
+  PASS  evidence k6-migration-job-demo.txt: RESULT: PASS - migration Job completed and created the schema + 6 seed products in an empty database
+  PASS  evidence k6-cronjob-backup.txt: RESULT: PASS - CronJob run history visible, backups on PVC verified, restore matches live data
+
+RESULT: 13 passed, 0 failed

@@ -32,29 +32,9 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
-      # "--migrate" creates the products table and the 6 sample products (seed data
-      # is part of the initial migration), then exits.
-      initContainers:
-        - name: migrate
-          image: ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93
-          imagePullPolicy: IfNotPresent
-          args: ["--migrate"]
-          envFrom:
-            - configMapRef:
-                name: catalog-config
-            - secretRef:
-                name: catalog-secrets
-          resources:
-            requests:
-              cpu: 50m
-              memory: 128Mi
-            limits:
-              cpu: 500m
-              memory: 384Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: ["ALL"]
+      # Migrations: since K-6 the Job k6-jobs/02-catalog-migrate-job.yaml applies them once
+      # (products table + the 6 seed products), before this Deployment rolls out
+      # (run-migrations.sh). The app refuses to start while migrations are pending.
       containers:
         - name: catalog
           image: ghcr.io/mahir339/catalog-api:multiarch-f72ec1d4197cd39b9918eb027f3de4094fcf1d93

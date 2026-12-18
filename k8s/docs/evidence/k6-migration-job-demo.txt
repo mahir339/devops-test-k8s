@@ -1,0 +1,28 @@
+# K-6 migration Job on an empty database   2026-12-18 07:31:40 UTC
+== 1. Create empty database k6_migration_check
+NOTICE:  database "k6_migration_check" does not exist, skipping
+CREATE DATABASE
+tables before: 0
+
+== 2. Run the migration Job (same image + args as 02-catalog-migrate-job.yaml)
+job.batch/catalog-db-migrate-demo created
+job.batch/catalog-db-migrate-demo condition met
+NAME                      STATUS     COMPLETIONS   DURATION   AGE
+catalog-db-migrate-demo   Complete   1/1           8s         8s
+
+-- Job log (migration lines):
+CatalogDbContext: applying 1 migration(s): 20261110105649_InitialCreate
+CatalogDbContext: migrations applied
+   (plus 2 expected EF Core 'Failed executing DbCommand' lines: it first reads
+    __EFMigrationsHistory, which does not exist yet in an empty database, then creates it)
+
+== 3. Result in k6_migration_check
+tables after:   __EFMigrationsHistory, products
+migrations:     20261110105649_InitialCreate
+seed products:  6
+
+== 4. Clean up
+job.batch "catalog-db-migrate-demo" deleted from devops-store namespace
+DROP DATABASE
+scratch database dropped
+RESULT: PASS - migration Job completed and created the schema + 6 seed products in an empty database

@@ -18,10 +18,9 @@ kubectl -n $NS get pods -o wide
 kubectl -n $NS get svc
 kubectl -n $NS get ingress
 
-echo; echo "### Migrations (initContainer logs)"
-for app in identity catalog; do
-  pod=$(kubectl -n $NS get pod -l app.kubernetes.io/name=$app -o jsonpath='{.items[0].metadata.name}')
-  echo "-- $pod (migrate):"; kubectl -n $NS logs "$pod" -c migrate | grep -Eo '[A-Za-z]+DbContext: [^"]*' | head -3
+echo; echo "### Migrations (K-6 Jobs; they were initContainers in K-4)"
+for job in identity-db-migrate catalog-db-migrate; do
+  echo "-- job/$job: $(kubectl -n $NS logs "job/$job" 2>/dev/null | grep -Eo '[A-Za-z]+DbContext: [^"]*' | tail -n 1)"
 done
 
 echo; echo "### Through the Ingress"
