@@ -458,4 +458,4 @@ postgres-backup-29959650   CronJob   SuccessCriteriaMet   1             2026-12-
 - The PVC `postgres-backups` is Bound and holds 3 timestamped backups plus `latest`. Each contains `globals.sql` and the dumps of all 6 databases, and `sha256sum -c` gives OK for all 7 files.
 - **Restore test:** the latest `catalog_db.dump` was restored into a scratch database. It has **6 products, the same as the live `catalog_db`**, and the scratch DB was dropped afterwards.
 
-**3. `verify.sh`.** [`docs/evidence/k6-verify.txt`](docs/evidence/k6-verify.txt): see the RESULT line at the end.
+**3. `verify.sh`.** [`docs/evidence/k6-verify.txt`](docs/evidence/k6-verify.txt): **13 passed, 0 failed.**
